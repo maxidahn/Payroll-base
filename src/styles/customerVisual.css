@@ -1,0 +1,28 @@
+/* Customer-only presentation, using the same theme roles as the admin. */
+.customer-visual, .customer-overlay {
+  min-width: 0;
+  color: hsl(var(--foreground));
+  font-variant-numeric: tabular-nums;
+  --customer-primary-text: color-mix(in srgb, hsl(var(--primary)) 80%, hsl(var(--foreground)));
+  --customer-warm-text: color-mix(in srgb, hsl(var(--warm)) 72%, hsl(var(--foreground)));
+}
+.customer-visual :is(h1, h2, h3, h4) { letter-spacing: 0; overflow-wrap: anywhere; }
+.customer-visual h1 { font-size: 1.5rem; line-height: 2rem; font-weight: 700; }
+.customer-visual :is(.bg-card, .rounded-xl, .rounded-2xl, .rounded-3xl) { border-radius: 12px; }
+.customer-visual .bg-card { box-shadow: var(--shadow-sm); }
+:is(.customer-visual, .customer-overlay) :is(button, input, textarea, select, [role="combobox"], [role="tab"], [role="menuitem"]) { border-radius: 8px; }
+:is(.customer-visual, .customer-overlay) .rounded-full { border-radius: 9999px; }
+:is(.customer-visual, .customer-overlay) .text-primary { color: var(--customer-primary-text); }
+:is(.customer-visual, .customer-overlay) .text-warm { color: var(--customer-warm-text); }
+.customer-visual [role="tablist"] { height: auto; max-width: 100%; overflow-x: auto; }
+.customer-visual [role="tab"] { flex-shrink: 0; }
+.customer-visual .customer-entry { padding-top: max(2.5rem, env(safe-area-inset-top, 0px)); padding-bottom: max(2.5rem, env(safe-area-inset-bottom, 0px)); }
+.customer-visual > form { margin-top: max(2rem, env(safe-area-inset-top, 0px)); margin-bottom: max(2rem, env(safe-area-inset-bottom, 0px)); }
+@media (min-width: 1024px) {
+  .customer-visual h1 { font-size: 1.875rem; line-height: 2.25rem; }
+}
+@media (max-width: 1023px) {
+  .customer-visual label:has([role="checkbox"]) { min-height: 44px; }
+  .customer-visual [role="checkbox"] { position: relative; min-height: 18px; width: 18px; height: 18px; flex-shrink: 0; }
+  .customer-visual [role="checkbox"]::before { content: ""; position: absolute; width: 44px; height: 44px; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+}

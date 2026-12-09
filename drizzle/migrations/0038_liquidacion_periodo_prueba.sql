@@ -1,0 +1,2 @@
+ALTER TABLE public.liquidaciones DROP CONSTRAINT liquidaciones_tipo_check;
+ALTER TABLE public.liquidaciones ADD CONSTRAINT liquidaciones_tipo_check CHECK (tipo = ANY (ARRAY['renuncia'::text, 'desvinculacion'::text, 'periodo_prueba'::text]));

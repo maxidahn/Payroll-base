@@ -1,0 +1,1 @@
+ALTER TABLE public.employees ADD COLUMN horarios_por_dia jsonb DEFAULT NULL;

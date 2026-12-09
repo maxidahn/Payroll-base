@@ -1,0 +1,1 @@
+UPDATE public.attendance_records SET is_late = false WHERE id = '0dc7a37b-6e2e-4e5a-8168-0f281a2bcf78';

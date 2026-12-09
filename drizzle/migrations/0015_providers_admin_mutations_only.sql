@@ -1,0 +1,2 @@
+ALTER POLICY "Edit own or admin" ON public.service_providers USING (public.has_role(auth.uid(), 'admin'::public.app_role)) WITH CHECK (public.has_role(auth.uid(), 'admin'::public.app_role));
+ALTER POLICY "Delete own or admin" ON public.service_providers USING (public.has_role(auth.uid(), 'admin'::public.app_role));

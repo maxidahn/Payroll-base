@@ -1,0 +1,2 @@
+ALTER TABLE public.employee_requests DROP CONSTRAINT employee_requests_type_check;
+ALTER TABLE public.employee_requests ADD CONSTRAINT employee_requests_type_check CHECK (type = ANY (ARRAY['vacation'::text, 'advance'::text, 'justified_absence'::text, 'schedule_change'::text, 'branch_transfer'::text]));

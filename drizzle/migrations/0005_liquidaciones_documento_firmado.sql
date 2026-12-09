@@ -1,0 +1,2 @@
+ALTER TABLE public.liquidaciones ADD COLUMN IF NOT EXISTS documento_firmado_url text, ADD COLUMN IF NOT EXISTS documento_firmado_at timestamptz;
+CREATE INDEX IF NOT EXISTS idx_liquidaciones_estado_created ON public.liquidaciones (estado, created_at DESC);

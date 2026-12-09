@@ -1,0 +1,13 @@
+SELECT cron.unschedule('sync-shopify-inventory-nightly') WHERE EXISTS (SELECT 1 FROM cron.job WHERE jobname = 'sync-shopify-inventory-nightly');
+DROP FUNCTION IF EXISTS public.get_buyer_inventory();
+COMMENT ON TABLE public.supply_inventory IS 'DEPRECATED: el stock vive en costeo';
+COMMENT ON TABLE public.supply_item_minimums IS 'DEPRECATED: los mínimos viven en costeo';
+COMMENT ON TABLE public.supply_inventory_sync_log IS 'DEPRECATED: ya no hay importación desde Shopify';
+COMMENT ON TABLE public.inventory_ticket_movements IS 'DEPRECATED: los tickets entran a costeo vía POST /tickets';
+COMMENT ON TABLE public.supply_receipt_movements IS 'DEPRECATED: Recibido ya no mueve stock';
+COMMENT ON COLUMN public.supply_order_items.stock_por_ticket IS 'DEPRECATED: Recibido ya no mueve stock';
+COMMENT ON COLUMN public.supply_order_items.stock_enviado_at IS 'DEPRECATED: Recibido ya no mueve stock';
+COMMENT ON COLUMN public.supply_order_items.stock_resultado IS 'DEPRECATED: Recibido ya no mueve stock';
+COMMENT ON COLUMN public.supply_items.shopify_sku IS 'DEPRECATED: el identificador es costeo_articulo_id';
+COMMENT ON COLUMN public.sucursales.shopify_location_id IS 'DEPRECATED: replaced by costeo_ubicacion_id';
+COMMENT ON TABLE public.supply_item_presentations IS 'DEPRECATED: marcas y presentaciones son los relacionados de costeo';

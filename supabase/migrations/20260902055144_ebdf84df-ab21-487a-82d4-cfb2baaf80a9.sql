@@ -1,0 +1,11 @@
+CREATE INDEX IF NOT EXISTS idx_payroll_pagado_fecha ON public.payroll USING btree (pagado, fecha_pago DESC);
+CREATE INDEX IF NOT EXISTS idx_supply_order_items_order ON public.supply_order_items USING btree (order_id);
+CREATE INDEX IF NOT EXISTS idx_supply_orders_sucursal_created ON public.supply_orders USING btree (sucursal, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_cotizaciones_created_at ON public.cotizaciones USING btree (created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_company_announcements_active ON public.company_announcements USING btree (active, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_portal_popups_activo_fechas ON public.portal_popups USING btree (activo, fecha_inicio, fecha_fin);
+CREATE INDEX IF NOT EXISTS idx_holidays_fecha ON public.holidays USING btree (fecha);
+ANALYZE public.attendance_records;
+ANALYZE public.payroll;
+ANALYZE public.portal_logins;
+ANALYZE public.employee_requests;

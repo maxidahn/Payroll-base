@@ -1,0 +1,27 @@
+{
+  "name": "Portal del empleado",
+  "short_name": "Portal",
+  "description": "Sistema de nómina y portal de empleados",
+  "start_url": "/portal",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "theme_color": "#1f2937",
+  "background_color": "#ffffff",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ],
+  "lang": "es-MX",
+  "id": "/portal",
+  "scope": "/portal"
+}

@@ -1,0 +1,2 @@
+GRANT SELECT ON public.configuraciones TO authenticated;
+CREATE POLICY "Authenticated read portal recibos setting" ON public.configuraciones FOR SELECT TO authenticated USING (clave = 'portal_show_recibos');

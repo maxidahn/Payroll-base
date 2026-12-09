@@ -1,0 +1,1 @@
+ALTER POLICY convenios_read ON public.convenios USING (public.can_manage_convenio(id));

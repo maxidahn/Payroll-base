@@ -1,0 +1,1 @@
+ALTER TABLE public.employee_requests ADD COLUMN IF NOT EXISTS approval_comment TEXT;

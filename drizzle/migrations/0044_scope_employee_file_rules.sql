@@ -1,0 +1,2 @@
+ALTER POLICY "Anyone can view avatars" ON storage.objects USING (bucket_id='employee_avatars' AND public.is_internal_user(auth.uid()));
+ALTER POLICY "Employees can upload absence docs" ON storage.objects WITH CHECK (bucket_id='absence_documents' AND public.is_internal_user(auth.uid()) AND (storage.foldername(name))[1]=auth.uid()::text);

@@ -1,0 +1,1 @@
+ALTER TABLE public.recommendation_letters ADD COLUMN IF NOT EXISTS firma_imagen text;

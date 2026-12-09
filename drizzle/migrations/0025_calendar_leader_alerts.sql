@@ -1,0 +1,2 @@
+ALTER TABLE public.calendar_events ADD COLUMN alerta_lideres boolean NOT NULL DEFAULT false;
+COMMENT ON COLUMN public.calendar_events.alerta_lideres IS 'Si es true, los líderes de sucursal (es_lider_sucursal) ven un pop-up en su portal el día del evento.';

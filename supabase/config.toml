@@ -1,0 +1,62 @@
+project_id = "tu-proyecto"
+
+[functions.create-user]
+verify_jwt = false
+
+[functions.list-users]
+verify_jwt = false
+
+[functions.generate-payrolls]
+verify_jwt = false
+
+[functions.generate-yearly-payrolls]
+verify_jwt = false
+
+[functions.update-payroll-after-change]
+verify_jwt = false
+
+[functions.update-user]
+verify_jwt = false
+
+[functions.delete-user]
+verify_jwt = false
+
+[functions.validate-attendance]
+verify_jwt = false
+
+[functions.send-welcome-email]
+verify_jwt = false
+
+[functions.onboard-employee]
+verify_jwt = false
+
+[functions.cleanup-old-requests]
+verify_jwt = false
+
+[functions.recheck-attendance]
+verify_jwt = false
+
+[functions.notify-request-status]
+verify_jwt = false
+
+[functions.notify-new-request]
+verify_jwt = false
+
+[functions.send-supply-consolidation]
+verify_jwt = false
+
+[functions.send-cotizacion-email]
+verify_jwt = false
+
+[functions.parse-purchase-ticket]
+verify_jwt = false
+
+[functions.auto-finiquito-contratos]
+verify_jwt = false
+
+
+[functions.process-email-queue]
+verify_jwt = true
+
+[functions.transcribe-audio]
+verify_jwt = false

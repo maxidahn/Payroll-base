@@ -1,0 +1,1 @@
+ALTER TABLE public.company_announcements ADD COLUMN sucursal TEXT DEFAULT NULL;

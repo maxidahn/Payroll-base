@@ -1,0 +1,3 @@
+CREATE POLICY "Admin/RRHH leen incapacidades IMSS" ON storage.objects FOR SELECT TO authenticated USING (bucket_id = 'incapacidades_imss' AND public.is_admin_or_hr(auth.uid()));
+CREATE POLICY "Admin/RRHH suben incapacidades IMSS" ON storage.objects FOR INSERT TO authenticated WITH CHECK (bucket_id = 'incapacidades_imss' AND public.is_admin_or_hr(auth.uid()));
+CREATE POLICY "Admin/RRHH borran incapacidades IMSS" ON storage.objects FOR DELETE TO authenticated USING (bucket_id = 'incapacidades_imss' AND public.is_admin_or_hr(auth.uid()));

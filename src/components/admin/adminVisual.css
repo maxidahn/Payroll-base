@@ -1,0 +1,7 @@
+/* Opt-in touch helpers only. Visual tokens, layout, radii and shadows live in JSX. */
+@media (max-width: 1023px) {
+  html[data-admin-visual] .admin-touch:not([role="switch"]):not([role="checkbox"]):not([role="radio"]):not([role="slider"]):not([data-admin-internal-control]):not(.rdp *):not([data-admin-pagination] *):not([data-admin-stepper] *) { min-height: 44px; }
+  html[data-admin-visual] .admin-field:not([data-admin-internal-control]):not(.rdp *):not([data-admin-pagination] *):not([data-admin-stepper] *) { min-height: 44px; font-size: 16px; }
+  html[data-admin-visual] .admin-checkbox { position: relative; }
+  html[data-admin-visual] .admin-checkbox::before { content: ""; position: absolute; width: 44px; height: 44px; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+}

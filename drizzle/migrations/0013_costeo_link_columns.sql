@@ -1,0 +1,2 @@
+ALTER TABLE public.supply_items ADD COLUMN IF NOT EXISTS costeo_articulo_id integer, ADD COLUMN IF NOT EXISTS costeo_sku text, ADD COLUMN IF NOT EXISTS costeo_comprable boolean NOT NULL DEFAULT true;
+ALTER TABLE public.sucursales ADD COLUMN IF NOT EXISTS costeo_ubicacion_id text;

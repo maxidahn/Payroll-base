@@ -1,0 +1,1 @@
+ALTER TABLE public.employees ADD COLUMN IF NOT EXISTS comprobante_domicilio_url text DEFAULT NULL;

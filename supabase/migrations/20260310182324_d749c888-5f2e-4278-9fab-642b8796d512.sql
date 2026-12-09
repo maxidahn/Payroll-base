@@ -1,0 +1,1 @@
+ALTER TABLE public.employees ADD COLUMN portal_blocked boolean NOT NULL DEFAULT false;

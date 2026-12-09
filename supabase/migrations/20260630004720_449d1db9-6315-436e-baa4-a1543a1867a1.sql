@@ -1,0 +1,1 @@
+ALTER TABLE public.portal_popups ADD COLUMN IF NOT EXISTS sucursales text[] NOT NULL DEFAULT '{}';

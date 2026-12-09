@@ -1,0 +1,1 @@
+ALTER TABLE public.employees ADD COLUMN IF NOT EXISTS puede_generar_cotizaciones boolean NOT NULL DEFAULT false;

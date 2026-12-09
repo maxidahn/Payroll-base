@@ -1,0 +1,412 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1790809939474,
+      "tag": "0000_cotizacion_items_dia",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1790812501545,
+      "tag": "0001_branch_leader_role",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1791310812085,
+      "tag": "0002_recommendation_letters",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1791311496818,
+      "tag": "0003_recommendation_letter_signature",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1791840747638,
+      "tag": "0004_payroll_bonus_amounts",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1792084269524,
+      "tag": "0005_liquidaciones_documento_firmado",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1792085393027,
+      "tag": "0006_retire_portal_logins",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1792085580226,
+      "tag": "0007_supply_buyer_role",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1792115360650,
+      "tag": "0008_employee_sin_nomina",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1792116142282,
+      "tag": "0009_supply_inventory_shopify",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1792116290380,
+      "tag": "0010_schedule_shopify_inventory_sync",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1792117796707,
+      "tag": "0011_inventory_ticket_movements",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1792160966339,
+      "tag": "0012_supply_receipt_flow",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1792421681706,
+      "tag": "0013_costeo_link_columns",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1792423563990,
+      "tag": "0014_service_providers_directory",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1792424423071,
+      "tag": "0015_providers_admin_mutations_only",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1792424881706,
+      "tag": "0016_provider_note",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1792427990188,
+      "tag": "0017_leader_checklist",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1792428697685,
+      "tag": "0018_branch_team_dates",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1792435223540,
+      "tag": "0019_get_paid_payroll_periods",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1792541878121,
+      "tag": "0020_calendar_events",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1792543076597,
+      "tag": "0021_current_provider_author_names",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1792543471768,
+      "tag": "0022_calendar_optional_provider",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1792543585595,
+      "tag": "0023_calendar_recurrence_interval",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1792543676042,
+      "tag": "0024_calendar_multiple_branches",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1792555735267,
+      "tag": "0025_calendar_leader_alerts",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1792693150583,
+      "tag": "0026_employees_read_portal_recibos_setting",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1792695593451,
+      "tag": "0027_ticket_stock_por_sucursal",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1792701332923,
+      "tag": "0028_safe_purchase_ticket_deletion",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1792704235221,
+      "tag": "0029_purchase_ticket_number_unique",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1792709003674,
+      "tag": "0030_require_ticket_number",
+      "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1792712208084,
+      "tag": "0031_ticket_approval_to_costeo",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1792712601123,
+      "tag": "0032_deprecate_shopify_stock",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1793042431808,
+      "tag": "0033_create_get_reviewer_names",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1793121907629,
+      "tag": "0034_convenios_and_club_isolation",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1793122085098,
+      "tag": "0035_convenio_signature_and_private_lookup",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1793122315058,
+      "tag": "0036_public_feedback_branch_projection",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1793124722373,
+      "tag": "0037_convenio_owner_privacy",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1793208096951,
+      "tag": "0038_liquidacion_periodo_prueba",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1793318244028,
+      "tag": "0039_merma_pan",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1793557343898,
+      "tag": "0040_restrict_agreement_catalog_and_email_function_paths",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1793585731037,
+      "tag": "0041_private_storage_and_branch_credentials",
+      "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1793585840737,
+      "tag": "0042_restrict_customer_agreement_records",
+      "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1793585969507,
+      "tag": "0043_explicit_internal_read_policies",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1793586131999,
+      "tag": "0044_scope_employee_file_rules",
+      "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1794408265877,
+      "tag": "0045_supply_items_repetido_de",
+      "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1794409037883,
+      "tag": "0046_incapacidades_imss_policies",
+      "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1794527099482,
+      "tag": "0047_add_compras_role",
+      "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1794527135206,
+      "tag": "0048_compras_role_policies",
+      "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1794533987102,
+      "tag": "0049_tighten_club_and_feedback_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1794533997494,
+      "tag": "0050_feedback_upload_branch_check",
+      "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1794598146914,
+      "tag": "0051_admin_only_supply_presentation_prices",
+      "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1795020728506,
+      "tag": "0052_calendar_event_completions",
+      "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1795020854425,
+      "tag": "0053_calendar_completion_estado",
+      "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1795020855425,
+      "tag": "0054_ficha_empresa",
+      "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1795020856425,
+      "tag": "0055_sucursales_sin_nombres_fijos",
+      "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1795020857425,
+      "tag": "0056_aprobacion_tickets_local",
+      "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "7",
+      "when": 1795020858425,
+      "tag": "0057_tareas_programadas_configurables",
+      "breakpoints": true
+    }
+  ]
+}

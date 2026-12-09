@@ -1,0 +1,2 @@
+ALTER TABLE public.employees DROP CONSTRAINT employees_tipo_contratacion_check;
+ALTER TABLE public.employees ADD CONSTRAINT employees_tipo_contratacion_check CHECK (tipo_contratacion = ANY (ARRAY['tiempo completo'::text, 'medio tiempo'::text, 'temporal'::text]));

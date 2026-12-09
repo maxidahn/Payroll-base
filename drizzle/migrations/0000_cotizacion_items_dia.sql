@@ -1,0 +1,1 @@
+ALTER TABLE public.cotizacion_items ADD COLUMN IF NOT EXISTS dia integer;

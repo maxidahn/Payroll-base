@@ -1,0 +1,1 @@
+UPDATE employees SET auth_user_id = NULL WHERE auth_user_id = 'f5a61e2a-3f3e-4b4b-9b85-d2b13f26fc64';
