@@ -16,7 +16,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { QuickSheet, QuickDetails, FilterChips, SortHeader, toggleSort, compareValues, type SortState } from '@/components/admin/QuickSheet';
 import { EmptyState } from '@/components/admin/EmptyState';
 import { PageSkeleton } from '@/components/admin/PageSkeleton';
-import { Plus, Search, Eye, Copy, Download, Trash2, Users, FileText } from 'lucide-react';
+import { Plus, Search, Eye, Pencil, Copy, Download, Trash2, Users, FileText } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { formatMXN } from '@/lib/cotizacionUtils';
@@ -233,6 +233,7 @@ const Cotizaciones = () => {
                     <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
                       <div className="flex justify-end gap-1">
                         <Button variant="ghost" size="icon" title="Ver" onClick={() => navigate(`/cotizaciones/${r.id}`)}><Eye className="h-4 w-4" /></Button>
+                        {r.estado === 'borrador' && <Button variant="ghost" size="icon" title="Editar" aria-label={`Editar ${r.folio}`} onClick={() => navigate(`/cotizaciones/${r.id}`)}><Pencil className="h-4 w-4" /></Button>}
                         <Button variant="ghost" size="icon" title="Duplicar" onClick={() => handleDuplicate(r.id)}><Copy className="h-4 w-4" /></Button>
                         <Button variant="ghost" size="icon" title="PDF" onClick={() => handlePDF(r.id)}><Download className="h-4 w-4" /></Button>
                         {r.estado === 'borrador' && (
@@ -312,6 +313,7 @@ const Cotizaciones = () => {
                 <td className="px-3 py-2 text-right" onClick={(e) => e.stopPropagation()}>
                   <div className="flex justify-end gap-1">
                     <Button variant="ghost" size="icon" title="Ver" aria-label={`Ver ${r.folio}`} onClick={() => navigate(`/cotizaciones/${r.id}`)}><Eye className="h-4 w-4" /></Button>
+                    {r.estado === 'borrador' && <Button variant="ghost" size="icon" title="Editar" aria-label={`Editar ${r.folio}`} onClick={() => navigate(`/cotizaciones/${r.id}`)}><Pencil className="h-4 w-4" /></Button>}
                     <Button variant="ghost" size="icon" title="Duplicar" aria-label={`Duplicar ${r.folio}`} onClick={() => handleDuplicate(r.id)}><Copy className="h-4 w-4" /></Button>
                     <Button variant="ghost" size="icon" title="PDF" aria-label={`PDF ${r.folio}`} onClick={() => handlePDF(r.id)}><Download className="h-4 w-4" /></Button>
                     {r.estado === 'borrador' && <Button variant="ghost" size="icon" title="Eliminar" aria-label={`Eliminar ${r.folio}`} onClick={() => handleDelete(r.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button>}
@@ -336,7 +338,10 @@ const Cotizaciones = () => {
             ['Total', <span className="font-semibold tabular-nums">{formatMXN(Number(quick.total))}</span>],
           ]} />
           <div className="mt-6 grid gap-2">
-            <Button className="h-11 rounded-lg" onClick={() => navigate(`/cotizaciones/${quick.id}`)}><Eye className="mr-2 h-4 w-4" />Abrir cotización</Button>
+            <Button className="h-11 rounded-lg" onClick={() => navigate(`/cotizaciones/${quick.id}`)}>
+              {quick.estado === 'borrador' ? <Pencil className="mr-2 h-4 w-4" /> : <Eye className="mr-2 h-4 w-4" />}
+              {quick.estado === 'borrador' ? 'Editar cotización' : 'Abrir cotización'}
+            </Button>
             <div className="grid grid-cols-2 gap-2">
               <Button variant="outline" className="h-11 rounded-lg" onClick={() => handleDuplicate(quick.id)}><Copy className="mr-2 h-4 w-4" />Duplicar</Button>
               <Button variant="outline" className="h-11 rounded-lg" onClick={() => handlePDF(quick.id)}><Download className="mr-2 h-4 w-4" />PDF</Button>
