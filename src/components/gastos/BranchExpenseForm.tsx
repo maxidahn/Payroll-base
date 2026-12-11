@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { DIALOG_SAVE_BAR } from '@/components/settings/SettingsForm';
-import { hoyMx } from '@/lib/merma';
+import { todayMx } from '@/lib/calendarPending';
 import { BRANCH_EXPENSES_BUCKET, MAX_COMPROBANTE_BYTES, METODOS_PAGO, requiereTicketCaja, rutaComprobante, validarGasto, type MetodoPago } from '@/lib/branchExpenses';
 
 const SELECT_CLASS = 'h-11 w-full rounded-lg border border-input bg-background px-3 text-base lg:h-10 lg:text-sm';
@@ -65,7 +65,7 @@ export default function BranchExpenseForm({ open, onClose, onSaved, sucursales, 
   const { user, employeeId } = useAuth();
   const [sucursal, setSucursal] = useState('');
   const [proveedor, setProveedor] = useState('');
-  const [fecha, setFecha] = useState(hoyMx());
+  const [fecha, setFecha] = useState(todayMx());
   const [monto, setMonto] = useState('');
   const [metodo, setMetodo] = useState<MetodoPago | ''>('');
   const [detalle, setDetalle] = useState('');
@@ -77,7 +77,7 @@ export default function BranchExpenseForm({ open, onClose, onSaved, sucursales, 
     if (!open) return;
     setSucursal(editing?.sucursal ?? sucursalFija ?? sucursalInicial ?? '');
     setProveedor(editing?.proveedor ?? '');
-    setFecha(editing?.fecha ?? hoyMx());
+    setFecha(editing?.fecha ?? todayMx());
     setMonto(editing ? String(editing.monto) : '');
     setMetodo(editing?.metodo_pago ?? '');
     setDetalle(editing?.detalle ?? '');
@@ -91,7 +91,7 @@ export default function BranchExpenseForm({ open, onClose, onSaved, sucursales, 
       sucursal, proveedor, fecha, monto, metodo_pago: metodo,
       tieneTicketCaja: !!ticket || !!editing?.ticket_caja_path,
       tieneComprobante: !!comprobante || !!editing?.comprobante_path,
-    }, hoyMx());
+    }, todayMx());
     if (problema) { toast.error(problema); return; }
     if (!user) return;
     setSaving(true);
@@ -152,7 +152,7 @@ export default function BranchExpenseForm({ open, onClose, onSaved, sucursales, 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-2">
               <Label htmlFor="ge-fecha">Fecha</Label>
-              <Input id="ge-fecha" className="h-11 rounded-lg" type="date" max={hoyMx()} value={fecha} onChange={e => setFecha(e.target.value)} />
+              <Input id="ge-fecha" className="h-11 rounded-lg" type="date" max={todayMx()} value={fecha} onChange={e => setFecha(e.target.value)} />
             </div>
             <div className="space-y-2">
               <Label htmlFor="ge-monto">Monto</Label>

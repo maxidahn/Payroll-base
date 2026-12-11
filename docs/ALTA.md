@@ -14,7 +14,7 @@ Pasos para dejar lista una instalación de Payroll para un cliente. Ningún dato
    Sin estos dos secretos las tareas no fallan: registran un aviso y no llaman a nada.
 4. **Secretos de las Edge Functions** (`supabase secrets set`): `RESEND_API_KEY` (dominio del cliente
    verificado en Resend), opcionales `APP_URL` y `MAIL_FROM` como respaldo de la ficha.
-   Las funciones con IA (`parse-purchase-ticket`, `parse-imss-certificate`, `transcribe-audio`) y la cola
+   Las funciones con IA (`parse-purchase-ticket`, `parse-imss-certificate`, `parse-employer-payment`, `transcribe-audio`) y la cola
    de correos (`process-email-queue`) todavía usan `LOVABLE_API_KEY`: pendiente pasarlas a claves de la empresa.
 5. **Desplegar funciones**: `supabase functions deploy --project-ref <proyecto>`.
 6. **Front**: compilar con `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` y
