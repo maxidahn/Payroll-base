@@ -10,8 +10,8 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { EMPRESA_BUCKET, logoPublicUrl, useEmpresa, useInvalidateEmpresa, type Empresa } from '@/lib/empresa';
 
-type Form = Pick<Empresa, 'nombre_comercial' | 'razon_social' | 'rfc' | 'domicilio' | 'ciudad' | 'color_principal' | 'sitio_web' | 'remitente_nombre' | 'remitente_email' | 'dominio_app'>;
-const CAMPOS: (keyof Form)[] = ['nombre_comercial', 'razon_social', 'rfc', 'domicilio', 'ciudad', 'color_principal', 'sitio_web', 'remitente_nombre', 'remitente_email', 'dominio_app'];
+type Form = Pick<Empresa, 'nombre_comercial' | 'razon_social' | 'rfc' | 'domicilio' | 'ciudad' | 'telefono' | 'correo_contacto' | 'color_principal' | 'sitio_web' | 'remitente_nombre' | 'remitente_email' | 'dominio_app'>;
+const CAMPOS: (keyof Form)[] = ['nombre_comercial', 'razon_social', 'rfc', 'domicilio', 'ciudad', 'telefono', 'correo_contacto', 'color_principal', 'sitio_web', 'remitente_nombre', 'remitente_email', 'dominio_app'];
 const RFC_RE = /^[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}$/;
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
@@ -65,6 +65,8 @@ export default function EmpresaSettings() {
     if (rfc && !RFC_RE.test(rfc)) return toast.error('El RFC no tiene un formato válido');
     const email = (form.remitente_email || '').trim();
     if (email && !EMAIL_RE.test(email)) return toast.error('El correo remitente no es válido');
+    const contacto = (form.correo_contacto || '').trim();
+    if (contacto && !EMAIL_RE.test(contacto)) return toast.error('El correo de contacto no es válido');
     const color = (form.color_principal || '').trim();
     if (color && !/^#[0-9a-fA-F]{6}$/.test(color)) return toast.error('El color debe tener el formato #RRGGBB');
     setSaving(true);
@@ -113,6 +115,8 @@ export default function EmpresaSettings() {
           </div>
           <div><Label htmlFor="emp-domicilio">Domicilio</Label><Textarea id="emp-domicilio" className="admin-field rounded-lg" rows={2} value={form.domicilio || ''} onChange={set('domicilio')} /></div>
           <div className="grid gap-4 sm:grid-cols-2">
+            <div><Label htmlFor="emp-telefono">Teléfono</Label><Input id="emp-telefono" type="tel" className="admin-field rounded-lg" value={form.telefono || ''} onChange={set('telefono')} maxLength={30} placeholder="33 1234 5678" /></div>
+            <div><Label htmlFor="emp-contacto">Correo de contacto</Label><Input id="emp-contacto" type="email" className="admin-field rounded-lg" value={form.correo_contacto || ''} onChange={set('correo_contacto')} placeholder="contacto@tuempresa.com" /><p className="mt-1 text-xs text-muted-foreground">Teléfono y correo aparecen al pie de las cotizaciones.</p></div>
             <div><Label htmlFor="emp-web">Sitio web</Label><Input id="emp-web" className="admin-field rounded-lg" value={form.sitio_web || ''} onChange={set('sitio_web')} placeholder="www.tuempresa.com" /></div>
             <div><Label htmlFor="emp-dominio">Dominio de la app</Label><Input id="emp-dominio" className="admin-field rounded-lg" value={form.dominio_app || ''} onChange={set('dominio_app')} placeholder="nomina.tuempresa.com" /><p className="mt-1 text-xs text-muted-foreground">Se usa en los QR y en los enlaces de los correos.</p></div>
             <div><Label htmlFor="emp-rem-nombre">Nombre del remitente de correos</Label><Input id="emp-rem-nombre" className="admin-field rounded-lg" value={form.remitente_nombre || ''} onChange={set('remitente_nombre')} placeholder="Recursos Humanos" /></div>

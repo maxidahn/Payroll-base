@@ -603,7 +603,7 @@ const Settings = () => {
     {
       label: 'Empresa',
       items: [
-        ...(isAdmin ? [{ value: 'ficha', label: 'Ficha de la empresa', icon: Landmark, desc: 'Nombre, RFC, logos, color y remitente' }] : []),
+        ...(isAdmin ? [{ value: 'ficha', label: 'Ficha de la empresa', icon: Landmark, desc: 'Nombre, logo, domicilio, teléfono, dominio y color' }] : []),
         { value: 'empresa', label: 'Sucursales y contratos', icon: Building2, desc: 'Sucursales, GPS, QR, contratos y tolerancia' },
         { value: 'feriados', label: 'Días feriados', icon: Clock, desc: 'Días no laborables' },
       ],

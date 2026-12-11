@@ -9,6 +9,8 @@ export interface Empresa {
   rfc: string | null;
   domicilio: string | null;
   ciudad: string | null;
+  telefono: string | null;
+  correo_contacto: string | null;
   logo_claro_path: string | null;
   logo_oscuro_path: string | null;
   color_principal: string | null;
@@ -25,7 +27,7 @@ export const EMPRESA_QUERY_KEY = ['empresa'] as const;
 export const NOMBRE_GENERICO = 'Nómina';
 
 const VACIA: Empresa = {
-  nombre_comercial: '', razon_social: null, rfc: null, domicilio: null, ciudad: null, logo_claro_path: null, logo_oscuro_path: null,
+  nombre_comercial: '', razon_social: null, rfc: null, domicilio: null, ciudad: null, telefono: null, correo_contacto: null, logo_claro_path: null, logo_oscuro_path: null,
   color_principal: null, sitio_web: null, remitente_nombre: null, remitente_email: null, dominio_app: null, primeros_pasos_completos: false,
 };
 
@@ -65,6 +67,10 @@ export const urlApp = (e: Empresa = cache) => {
 /** Sitio para pies de página: el sitio web de la ficha, o el dominio de la app. */
 export const sitioPublico = (e: Empresa = cache) =>
   (e.sitio_web?.trim() || e.dominio_app?.trim() || '').replace(/^https?:\/\//, '').replace(/\/+$/, '');
+
+/** Línea de contacto para documentos que recibe un cliente: teléfono · correo · sitio (solo lo que esté cargado). */
+export const contactoEmpresa = (e: Empresa = cache) =>
+  [e.telefono?.trim(), e.correo_contacto?.trim(), sitioPublico(e)].filter(Boolean).join(' · ');
 
 export const logoPublicUrl = (path: string | null | undefined): string | null =>
   path ? supabase.storage.from(EMPRESA_BUCKET).getPublicUrl(path).data.publicUrl : null;
