@@ -37,21 +37,57 @@ const CORS = {
 const json = (cuerpo: unknown, status: number) =>
   new Response(JSON.stringify(cuerpo), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
 
-async function tokenValido(req: Request): Promise<boolean> {
+/** Datos del token si lo firmó esta instalación y no venció; null en cualquier otro caso. */
+async function tokenDe(req: Request): Promise<Record<string, unknown> | null> {
   const [tipo, token] = (req.headers.get('authorization') ?? '').trim().split(/\s+/);
-  if (!llave || tipo?.toLowerCase() !== 'bearer' || !token) return false;
+  if (!llave || tipo?.toLowerCase() !== 'bearer' || !token) return null;
   const partes = token.split('.');
-  if (partes.length !== 3) return false;
+  if (partes.length !== 3) return null;
   try {
     const cabecera = JSON.parse(new TextDecoder().decode(deBase64Url(partes[0])));
-    if (cabecera.alg !== 'HS256') return false;
+    if (cabecera.alg !== 'HS256') return null;
     const firmaOk = await crypto.subtle.verify('HMAC', llave, deBase64Url(partes[2]), texto.encode(`${partes[0]}.${partes[1]}`));
-    if (!firmaOk) return false;
+    if (!firmaOk) return null;
     const datos = JSON.parse(new TextDecoder().decode(deBase64Url(partes[1])));
-    return typeof datos.exp !== 'number' || datos.exp > Date.now() / 1000;
+    return typeof datos.exp !== 'number' || datos.exp > Date.now() / 1000 ? datos : null;
   } catch {
-    return false;
+    return null;
   }
+}
+
+// Estado de la suscripción que dictó HQ (ver drizzle/migrations/0067_puerta_plataforma.sql).
+// Suspendida: las funciones que guardan datos no corren. Bloqueada o cancelada: ninguna.
+// La puerta de plataforma y las tareas del propio servidor (rol de servicio) siempre pasan.
+const INTERNA = (Deno.env.get('SUPABASE_URL') ?? '').replace(/\/$/, '');
+const CLAVE_SERVICIO = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
+const SOLO_CONSULTAN = new Set(['list-users']);
+let estadoVisto = { estado: 'ACTIVA', hasta: 0 };
+
+async function estadoInstalacion(): Promise<string> {
+  if (Date.now() < estadoVisto.hasta) return estadoVisto.estado;
+  try {
+    const r = await fetch(`${INTERNA}/rest/v1/rpc/estado_instalacion`, {
+      method: 'POST',
+      headers: { apikey: CLAVE_SERVICIO, Authorization: `Bearer ${CLAVE_SERVICIO}`, 'Content-Type': 'application/json' },
+      body: '{}',
+      signal: AbortSignal.timeout(4000),
+    });
+    if (!r.ok) throw new Error(`respuesta ${r.status}`);
+    estadoVisto = { estado: String((await r.json())?.estado ?? 'ACTIVA'), hasta: Date.now() + 20_000 };
+  } catch (e) {
+    // Si no se puede leer, no se corta el servicio: se reintenta en unos segundos.
+    console.error('No se pudo leer el estado de la instalación', e);
+    estadoVisto = { estado: estadoVisto.estado, hasta: Date.now() + 5_000 };
+  }
+  return estadoVisto.estado;
+}
+
+function cierrePorEstado(estado: string, nombre: string): Response | null {
+  if (estado === 'BLOQUEADA' || estado === 'CANCELADA')
+    return json({ error: 'El servicio de esta cuenta no está disponible.', code: 'PLAT_SIN_ACCESO' }, 403);
+  if (estado === 'SUSPENDIDA' && !SOLO_CONSULTAN.has(nombre))
+    return json({ error: 'La cuenta está suspendida: solo se puede consultar.', code: 'PLAT_SOLO_LECTURA' }, 403);
+  return null;
 }
 
 Deno.serve(async (req: Request) => {
@@ -67,8 +103,13 @@ Deno.serve(async (req: Request) => {
     return json({ error: 'Función no encontrada' }, 404);
   }
 
-  if (req.method !== 'OPTIONS' && !SIN_JWT.has(nombre) && !(await tokenValido(req))) {
-    return json({ error: 'No autorizado' }, 401);
+  if (req.method !== 'OPTIONS') {
+    const token = await tokenDe(req);
+    if (!SIN_JWT.has(nombre) && !token) return json({ error: 'No autorizado' }, 401);
+    if (nombre !== 'platform' && token?.role !== 'service_role') {
+      const cierre = cierrePorEstado(await estadoInstalacion(), nombre);
+      if (cierre) return cierre;
+    }
   }
 
   try {

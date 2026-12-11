@@ -54,6 +54,17 @@
 		}
 	}
 
+	# Puerta de plataforma: la única entrada de Note Solutions (HQ). Cada petición llega firmada
+	# y la valida la función «platform»; aquí solo se le entrega.
+	handle /api/platform/* {
+		uri strip_prefix /api
+		reverse_proxy {$FUNCTIONS_URL} {
+			transport http {
+				response_header_timeout 160s
+			}
+		}
+	}
+
 	handle_path /realtime/v1/* {
 		rewrite * /socket{uri}
 		reverse_proxy {$REALTIME_URL} {

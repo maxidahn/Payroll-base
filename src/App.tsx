@@ -9,6 +9,7 @@ import { ThemeProvider } from "@/contexts/ThemeContext";
 import { ProtectedRoute, EmployeeProtectedRoute, ComprasProtectedRoute } from "@/components/ProtectedRoute";
 import { CotizacionesAccessRoute } from "@/components/CotizacionesAccessRoute";
 import ErrorBoundary from "@/components/ErrorBoundary";
+import { EstadoSuscripcion } from "@/components/plataforma/EstadoSuscripcion";
 import { Layout, PortalLayout, SectionTabs } from "@/components/LazyShells";
 import { Loader2 } from "lucide-react";
 import { lazyWithRetry } from "@/lib/lazyWithRetry";
@@ -131,6 +132,7 @@ const App = () => (
             <ThemeProvider>
               <ErrorBoundary>
                 <ConfirmProvider>
+                <EstadoSuscripcion>
                 <Routes>
                   <Route path="/auth" element={<Auth />} />
                   <Route path="/reset-password" element={withSuspense(<ResetPassword />)} />
@@ -195,6 +197,7 @@ const App = () => (
 
                   <Route path="*" element={withSuspense(<NotFound />)} />
                 </Routes>
+                </EstadoSuscripcion>
                 </ConfirmProvider>
               </ErrorBoundary>
             </ThemeProvider>

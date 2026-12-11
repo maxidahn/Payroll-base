@@ -3831,6 +3831,7 @@ export type Database = {
       }
     }
     Functions: {
+      estado_instalacion: { Args: Record<PropertyKey, never>; Returns: Json }
       empresa_publica: {
         Args: Record<PropertyKey, never>
         Returns: {
