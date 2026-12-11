@@ -4,6 +4,7 @@ import { useConfirm } from '@/hooks/useConfirm';
 import { sortMenu } from '@/lib/menuOrder';
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
+import { FranjaSuscripcion } from '@/components/plataforma/EstadoSuscripcion';
 import { Button } from '@/components/ui/button';
 import {
   LayoutDashboard,
@@ -263,6 +264,7 @@ const Layout = ({ children }: { children: React.ReactNode }) => {
 
       <CalendarLeaderAlerts />
       <div className={`min-w-0 transition-[padding] duration-200 motion-reduce:transition-none ${sidebarCollapsed ? 'lg:pl-[60px]' : 'lg:pl-[232px]'}`}>
+        <FranjaSuscripcion />
         <AdminTopbar groups={navGroups} pathname={location.pathname} initial={userInitial} onSignOut={handleSignOut} loggingOut={loggingOut} />
         <main className="min-w-0 pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] lg:pb-[max(1rem,env(safe-area-inset-bottom,0px))]">
           <div className="mx-auto max-w-7xl p-4 sm:p-6 lg:p-8"><PageTransition>{children}</PageTransition></div>

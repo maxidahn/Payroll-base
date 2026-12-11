@@ -60,3 +60,7 @@ verify_jwt = true
 
 [functions.transcribe-audio]
 verify_jwt = false
+
+# Puerta de plataforma (HQ): no usa sesión de usuario, valida la firma de cada petición.
+[functions.platform]
+verify_jwt = false

@@ -23,6 +23,8 @@ const claves = {
   SERVICE_ROLE_KEY: firmar('service_role', JWT_SECRET),
   REALTIME_SECRET_KEY_BASE: aleatorio(64),
   REALTIME_DB_ENC_KEY: aleatorio(12), // exactamente 16 caracteres
+  // Puerta de plataforma: en el alta automática la pone HQ; en una instalación hecha a mano se usa esta.
+  PLATFORM_SECRET: aleatorio(48),
 };
 
 for (const [k, v] of Object.entries(claves)) console.log(`${k}=${v}`);

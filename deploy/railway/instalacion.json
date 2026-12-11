@@ -1,9 +1,10 @@
 {
-  "descripcion": "Receta de UNA instalación (un cliente = un proyecto de Railway). La usa el alta automática de HQ y sirve de guía para crearla a mano. Los valores ${{shared.X}} son variables compartidas del proyecto; las seis claves salen de deploy/claves.mjs y son distintas en cada instalación.",
+  "descripcion": "Receta de UNA instalación (un cliente = un proyecto de Railway). La usa el alta automática de HQ y sirve de guía para crearla a mano. Los valores ${{shared.X}} son variables compartidas del proyecto; las claves salen de deploy/claves.mjs y son distintas en cada instalación.",
   "repositorio": "maxidahn/Payroll-base",
   "compartidas": {
     "POSTGRES_PASSWORD": "clave", "JWT_SECRET": "clave", "ANON_KEY": "clave", "SERVICE_ROLE_KEY": "clave",
     "REALTIME_SECRET_KEY_BASE": "clave", "REALTIME_DB_ENC_KEY": "clave",
+    "PLATFORM_SECRET": "clave de la puerta de plataforma: la pone HQ, distinta en cada instalación",
     "URL_PUBLICA": "https://<dominio público del servicio web>"
   },
   "servicios": [
@@ -73,7 +74,8 @@
         "SUPABASE_URL": "http://web.railway.internal:8080",
         "SUPABASE_ANON_KEY": "${{shared.ANON_KEY}}",
         "SUPABASE_SERVICE_ROLE_KEY": "${{shared.SERVICE_ROLE_KEY}}",
-        "APP_URL": "${{shared.URL_PUBLICA}}"
+        "APP_URL": "${{shared.URL_PUBLICA}}",
+        "PLATFORM_SECRET": "${{shared.PLATFORM_SECRET}}"
       },
       "variables_opcionales": ["RESEND_API_KEY", "MAIL_FROM"]
     },

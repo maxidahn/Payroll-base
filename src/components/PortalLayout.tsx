@@ -34,6 +34,7 @@ import EmpresaLogo from '@/components/brand/EmpresaLogo';
 import { supabase } from '@/integrations/supabase/client';
 import { usePortalReceipts } from '@/hooks/usePortalReceipts';
 import { Button } from '@/components/ui/button';
+import { FranjaSuscripcion } from '@/components/plataforma/EstadoSuscripcion';
 
 const PortalLayout = ({ children }: { children: React.ReactNode }) => {
   const { signOut, isAdmin, isHR } = useAuth();
@@ -310,6 +311,7 @@ const PortalLayout = ({ children }: { children: React.ReactNode }) => {
       <main
         className={`transition-[padding] duration-200 overflow-x-hidden ${sidebarCollapsed ? 'lg:pl-[64px]' : 'lg:pl-64'}`}
       >
+        <FranjaSuscripcion />
         <PortalNotificationListener onNewNotification={incrementUnread} />
         <PortalPopupDialog />
         <CalendarLeaderAlerts />
