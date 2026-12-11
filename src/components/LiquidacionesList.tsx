@@ -370,7 +370,9 @@ const LiquidacionesList = ({ onUpdate, employeeId = 'all', page = 0, onPageChang
     setProcessing(true);
     try {
       const html = await buildLiquidacionHtml(liq);
-      setPreviewTitle(`${liq.tipo !== 'desvinculacion' ? 'Finiquito' : 'Liquidación'} — ${liq.employees.nombre} ${liq.employees.apellido || ''}`.trim());
+      const nombreCompleto = `${liq.employees.nombre} ${liq.employees.apellido || ''}`.trim();
+      const tipoDocumento = liq.tipo !== 'desvinculacion' ? 'Finiquito' : 'Liquidación';
+      setPreviewTitle(`${nombreCompleto} (${tipoDocumento})`);
       setPreviewHtml(html);
     } catch (error: any) {
       console.error('Error building preview:', error);
@@ -908,7 +910,7 @@ const LiquidacionesList = ({ onUpdate, employeeId = 'all', page = 0, onPageChang
       <Dialog open={!!previewHtml} onOpenChange={(v) => { if (!v) setPreviewHtml(null); }}>
         <DialogContent className="w-[96vw] max-w-4xl h-[92vh] flex flex-col p-0 gap-0 rounded-xl shadow-elev-lg">
           <DialogHeader className="p-3 sm:p-4 border-b flex-row items-center justify-between space-y-0 gap-2 mr-14">
-            <DialogTitle className="min-w-0 flex-1 truncate text-sm sm:text-base">{previewTitle}</DialogTitle>
+            <DialogTitle className="min-w-0 flex-1 text-sm sm:text-base">{previewTitle}</DialogTitle>
             <div className="flex items-center gap-2 flex-shrink-0">
               <Button size="sm" variant="outline" className="gap-1 admin-touch" onClick={() => setPreviewHtml(null)}>
                 <X className="h-4 w-4" /> Cerrar

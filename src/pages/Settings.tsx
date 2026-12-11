@@ -1,3 +1,4 @@
+import { isAguinaldoPeriod } from '../../supabase/functions/_shared/aguinaldo';
 import { useCachedRead } from '@/hooks/useCachedRead';
 import { SwitchRow, MobileSaveBar } from '@/components/settings/SettingsForm';
 import { RecordList } from '@/components/admin/RecordList';
@@ -1280,11 +1281,11 @@ const PayrollReportButton = () => {
                 monto,
               });
               quincenaNumero++;
-              if (periodo.includes('-12-Q2') && payroll && Number(payroll.aguinaldo) > 0) {
+              if (isAguinaldoPeriod(periodo) && payroll && Number(payroll.aguinaldo) > 0) {
                 const aguinaldoMonto = Number(payroll.aguinaldo);
                 totalSucursal += aguinaldoMonto;
                 const yearPeriodo = periodo.split('-')[0];
-                worksheet.addRow({ empleado: '', sucursal: '', fecha_ingreso: '', quincena_nro: '-', periodo: `12-${yearPeriodo} Q2 - Agui`, monto: aguinaldoMonto });
+                worksheet.addRow({ empleado: '', sucursal: '', fecha_ingreso: '', quincena_nro: '-', periodo: `12-${yearPeriodo} ${periodo.slice(-2)} - Agui`, monto: aguinaldoMonto });
               }
             });
           }

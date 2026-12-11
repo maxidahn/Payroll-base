@@ -12,3 +12,14 @@ export function annualAguinaldo(monthlySalary: number, hireDate: string, year: n
 export function pendingAguinaldo(payroll: { aguinaldo?: unknown; aguinaldo_pagado?: boolean | null }): number {
   return payroll.aguinaldo_pagado ? 0 : Number(payroll.aguinaldo || 0);
 }
+
+/** Fortnight of December that carries the aguinaldo: Q1 from 2026 on; Q2 only for periods before 2026. */
+export function aguinaldoQuincena(year: number): 1 | 2 {
+  return year >= 2026 ? 1 : 2;
+}
+
+/** True when `periodo` ("YYYY-12-Qn") is the fortnight where that year's aguinaldo is paid. */
+export function isAguinaldoPeriod(periodo: string): boolean {
+  const [y, m, q] = String(periodo).split('-');
+  return Number(m) === 12 && Number(String(q).replace('Q', '')) === aguinaldoQuincena(Number(y));
+}

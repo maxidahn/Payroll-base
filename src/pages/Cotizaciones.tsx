@@ -16,10 +16,11 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { QuickSheet, QuickDetails, FilterChips, SortHeader, toggleSort, compareValues, type SortState } from '@/components/admin/QuickSheet';
 import { EmptyState } from '@/components/admin/EmptyState';
 import { PageSkeleton } from '@/components/admin/PageSkeleton';
-import { Plus, Search, Eye, Copy, Download, Trash2, Users, FileText } from 'lucide-react';
+import { Plus, Search, Eye, Pencil, Copy, Download, Trash2, Users, FileText } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { formatMXN } from '@/lib/cotizacionUtils';
+import { cotizacionClienteDetalle, cotizacionClienteNombre, formatHora12, isPedidoPorEncargo } from '@/lib/cotizacionEvento';
 // El generador de PDF (jspdf) se carga dinámicamente solo al exportar
 
 type SortKey = 'folio' | 'cliente' | 'tipo_evento' | 'fecha_evento' | 'pax' | 'total' | 'estado';
@@ -32,8 +33,11 @@ interface CotRow {
   num_pax: number;
   sucursal: string;
   tipo_evento: string | null;
+  hora_evento: string | null;
+  cliente_nombre: string | null;
+  cliente_telefono: string | null;
   total: number;
-  estado: 'borrador' | 'enviada' | 'aceptada' | 'rechazada';
+  estado: 'borrador' | 'enviada' | 'aceptada' | 'rechazada' | 'cerrada';
   cotizacion_clientes: { empresa: string; contacto_nombre: string } | null;
 }
 
@@ -49,6 +53,7 @@ const estadoClass: Record<string, string> = {
   enviada: 'bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/30',
   aceptada: 'bg-primary/15 text-primary dark:text-primary border-primary/30',
   rechazada: 'bg-destructive/15 text-destructive border-destructive/30',
+  cerrada: 'bg-stone-500/15 text-stone-700 dark:text-stone-300 border-stone-500/30',
 };
 
 const Cotizaciones = () => {
@@ -71,7 +76,7 @@ const Cotizaciones = () => {
   const cotizacionesQuery = useQuery({ ...SCREEN_QUERY, queryKey: COTIZACIONES_KEY, queryFn: async (): Promise<CotRow[]> => {
     const { data } = await supabase
       .from('cotizaciones')
-      .select('id,folio,fecha_emision,fecha_evento,num_pax,sucursal,tipo_evento,total,estado, cotizacion_clientes(empresa,contacto_nombre)')
+      .select('id,folio,fecha_emision,fecha_evento,hora_evento,cliente_nombre,cliente_telefono,num_pax,sucursal,tipo_evento,total,estado, cotizacion_clientes(empresa,contacto_nombre)')
       .order('created_at', { ascending: false });
     return (data as any) || [];
   } });
@@ -83,8 +88,8 @@ const Cotizaciones = () => {
       if (tab !== 'todas' && r.estado !== tab) return false;
       if (search.trim()) {
         const s = search.toLowerCase();
-        const empresa = r.cotizacion_clientes?.empresa?.toLowerCase() || '';
-        const contacto = r.cotizacion_clientes?.contacto_nombre?.toLowerCase() || '';
+        const empresa = cotizacionClienteNombre(r).toLowerCase();
+        const contacto = cotizacionClienteDetalle(r).toLowerCase();
         if (!r.folio.toLowerCase().includes(s) && !empresa.includes(s) && !contacto.includes(s)) return false;
       }
       return true;
@@ -126,11 +131,17 @@ const Cotizaciones = () => {
       folio: c.folio,
       fecha_emision: c.fecha_emision,
       fecha_evento: c.fecha_evento,
+      hora_evento: c.hora_evento,
       num_pax: c.num_pax,
       sucursal: c.sucursal,
       tipo_evento: c.tipo_evento,
       estado: c.estado,
-      cliente: {
+      cliente: isPedidoPorEncargo(c.tipo_evento) ? {
+        empresa: c.cliente_nombre || '—',
+        contacto_nombre: c.cliente_nombre || '',
+        contacto_email: '',
+        contacto_telefono: c.cliente_telefono,
+      } : {
         empresa: c.cotizacion_clientes?.empresa || '—',
         contacto_nombre: c.cotizacion_clientes?.contacto_nombre || '',
         contacto_email: c.cotizacion_clientes?.contacto_email || '',
@@ -157,7 +168,7 @@ const Cotizaciones = () => {
     return c;
   }, [rows]);
   const sorted = useMemo(() => {
-    const val = (r: CotRow) => sort.key === 'cliente' ? r.cotizacion_clientes?.empresa : sort.key === 'total' ? Number(r.total) : sort.key === 'pax' ? r.num_pax : (r as any)[sort.key];
+    const val = (r: CotRow) => sort.key === 'cliente' ? cotizacionClienteNombre(r) : sort.key === 'total' ? Number(r.total) : sort.key === 'pax' ? r.num_pax : (r as any)[sort.key];
     return [...filtered].sort((a, b) => compareValues(val(a), val(b)) * (sort.direction === 'asc' ? 1 : -1));
   }, [filtered, sort]);
   const onSort = (k: SortKey) => setSort(s => toggleSort(s, k));
@@ -181,6 +192,7 @@ const Cotizaciones = () => {
                 <TabsTrigger className="admin-touch rounded-lg" value="enviada">Enviadas</TabsTrigger>
                 <TabsTrigger className="admin-touch rounded-lg" value="aceptada">Aceptadas</TabsTrigger>
                 <TabsTrigger className="admin-touch rounded-lg" value="rechazada">Rechazadas</TabsTrigger>
+                <TabsTrigger className="admin-touch rounded-lg" value="cerrada">Cerradas</TabsTrigger>
               </TabsList>
             </Tabs>
             <div className="relative sm:w-72">
@@ -212,17 +224,18 @@ const Cotizaciones = () => {
                   <TableRow key={r.id} className="cursor-pointer" onClick={() => navigate(`/cotizaciones/${r.id}`)}>
                     <TableCell className="font-mono text-sm font-medium">{r.folio}</TableCell>
                     <TableCell>
-                      <div className="font-medium">{r.cotizacion_clientes?.empresa || '—'}</div>
-                      <div className="text-xs text-muted-foreground">{r.cotizacion_clientes?.contacto_nombre}</div>
+                      <div className="font-medium">{cotizacionClienteNombre(r)}</div>
+                      <div className="text-xs text-muted-foreground">{cotizacionClienteDetalle(r)}</div>
                     </TableCell>
                     <TableCell>{r.tipo_evento || '—'}</TableCell>
                     <TableCell className="text-sm">{r.fecha_evento ? new Date(r.fecha_evento + 'T12:00:00').toLocaleDateString('es-MX') : '—'}</TableCell>
-                    <TableCell className="text-center">{r.num_pax}</TableCell>
+                    <TableCell className="text-center">{isPedidoPorEncargo(r.tipo_evento) ? '—' : r.num_pax}</TableCell>
                     <TableCell className="text-right font-mono">{formatMXN(Number(r.total))}</TableCell>
                     <TableCell><Badge variant="outline" className={estadoClass[r.estado]}>{r.estado}</Badge></TableCell>
                     <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
                       <div className="flex justify-end gap-1">
                         <Button variant="ghost" size="icon" title="Ver" onClick={() => navigate(`/cotizaciones/${r.id}`)}><Eye className="h-4 w-4" /></Button>
+                        {r.estado === 'borrador' && <Button variant="ghost" size="icon" title="Editar" aria-label={`Editar ${r.folio}`} onClick={() => navigate(`/cotizaciones/${r.id}`)}><Pencil className="h-4 w-4" /></Button>}
                         <Button variant="ghost" size="icon" title="Duplicar" onClick={() => handleDuplicate(r.id)}><Copy className="h-4 w-4" /></Button>
                         <Button variant="ghost" size="icon" title="PDF" onClick={() => handlePDF(r.id)}><Download className="h-4 w-4" /></Button>
                         {r.estado === 'borrador' && (
@@ -258,6 +271,7 @@ const Cotizaciones = () => {
           { value: 'enviada', label: 'Enviadas', count: counts.enviada ?? 0 },
           { value: 'aceptada', label: 'Aceptadas', count: counts.aceptada ?? 0 },
           { value: 'rechazada', label: 'Rechazadas', count: counts.rechazada ?? 0 },
+          { value: 'cerrada', label: 'Cerradas', count: counts.cerrada ?? 0 },
         ]} />
       </div>
 
@@ -267,7 +281,7 @@ const Cotizaciones = () => {
           {sorted.map(r => <motion.li key={r.id} layout={!reduced} initial={reduced ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={reduced ? undefined : { opacity: 0 }}>
             <button type="button" onClick={() => setQuick(r)} className="flex min-h-16 w-full items-center gap-3 rounded-xl border border-border bg-card p-4 text-left shadow-elev-sm">
               <div className="min-w-0 flex-1">
-                <p className="truncate font-semibold">{r.cotizacion_clientes?.empresa || '—'}</p>
+                <p className="truncate font-semibold">{cotizacionClienteNombre(r)}</p>
                 <p className="truncate text-xs text-muted-foreground"><span className="font-mono">{r.folio}</span> · {r.tipo_evento || 'Evento'} · {fecha(r.fecha_evento)}</p>
               </div>
               <div className="flex shrink-0 flex-col items-end gap-1">
@@ -293,15 +307,16 @@ const Cotizaciones = () => {
             <tbody>{sorted.map(r => (
               <tr key={r.id} className="cursor-pointer border-b border-border last:border-0 hover:bg-muted/40" onClick={() => setQuick(r)}>
                 <td className="px-3 py-3 font-mono font-medium">{r.folio}</td>
-                <td className="px-3 py-3"><div className="font-medium">{r.cotizacion_clientes?.empresa || '—'}</div><div className="text-xs text-muted-foreground">{r.cotizacion_clientes?.contacto_nombre}</div></td>
+                <td className="px-3 py-3"><div className="font-medium">{cotizacionClienteNombre(r)}</div><div className="text-xs text-muted-foreground">{cotizacionClienteDetalle(r)}</div></td>
                 <td className="px-3 py-3">{r.tipo_evento || '—'}</td>
                 <td className="px-3 py-3 tabular-nums">{fecha(r.fecha_evento)}</td>
-                <td className="px-3 py-3 text-center tabular-nums">{r.num_pax}</td>
+                <td className="px-3 py-3 text-center tabular-nums">{isPedidoPorEncargo(r.tipo_evento) ? '—' : r.num_pax}</td>
                 <td className="px-3 py-3 text-right font-medium tabular-nums">{formatMXN(Number(r.total))}</td>
                 <td className="px-3 py-3">{estadoChip(r.estado)}</td>
                 <td className="px-3 py-2 text-right" onClick={(e) => e.stopPropagation()}>
                   <div className="flex justify-end gap-1">
                     <Button variant="ghost" size="icon" title="Ver" aria-label={`Ver ${r.folio}`} onClick={() => navigate(`/cotizaciones/${r.id}`)}><Eye className="h-4 w-4" /></Button>
+                    {r.estado === 'borrador' && <Button variant="ghost" size="icon" title="Editar" aria-label={`Editar ${r.folio}`} onClick={() => navigate(`/cotizaciones/${r.id}`)}><Pencil className="h-4 w-4" /></Button>}
                     <Button variant="ghost" size="icon" title="Duplicar" aria-label={`Duplicar ${r.folio}`} onClick={() => handleDuplicate(r.id)}><Copy className="h-4 w-4" /></Button>
                     <Button variant="ghost" size="icon" title="PDF" aria-label={`PDF ${r.folio}`} onClick={() => handlePDF(r.id)}><Download className="h-4 w-4" /></Button>
                     {r.estado === 'borrador' && <Button variant="ghost" size="icon" title="Eliminar" aria-label={`Eliminar ${r.folio}`} onClick={() => handleDelete(r.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button>}
@@ -313,19 +328,23 @@ const Cotizaciones = () => {
         </div>
       </>}
 
-      <QuickSheet open={!!quick} onClose={() => setQuick(null)} title={quick?.cotizacion_clientes?.empresa || quick?.folio} description={quick && <span className="font-mono">{quick.folio}</span>}>
+      <QuickSheet open={!!quick} onClose={() => setQuick(null)} title={quick ? cotizacionClienteNombre(quick) : ''} description={quick && <span className="font-mono">{quick.folio}</span>}>
         {quick && <>
           <QuickDetails items={[
             ['Estado', estadoChip(quick.estado)],
-            ['Contacto', quick.cotizacion_clientes?.contacto_nombre || '—'],
+            [isPedidoPorEncargo(quick.tipo_evento) ? 'Celular' : 'Contacto', cotizacionClienteDetalle(quick) || '—'],
             ['Evento', quick.tipo_evento || '—'],
-            ['Fecha del evento', fecha(quick.fecha_evento)],
+            [isPedidoPorEncargo(quick.tipo_evento) ? 'Fecha del pedido' : 'Fecha del evento', fecha(quick.fecha_evento)],
+            ['Hora', formatHora12(quick.hora_evento)],
             ['Sucursal', quick.sucursal],
-            ['PAX', <span className="tabular-nums">{quick.num_pax}</span>],
+            ['PAX', <span className="tabular-nums">{isPedidoPorEncargo(quick.tipo_evento) ? '—' : quick.num_pax}</span>],
             ['Total', <span className="font-semibold tabular-nums">{formatMXN(Number(quick.total))}</span>],
           ]} />
           <div className="mt-6 grid gap-2">
-            <Button className="h-11 rounded-lg" onClick={() => navigate(`/cotizaciones/${quick.id}`)}><Eye className="mr-2 h-4 w-4" />Abrir cotización</Button>
+            <Button className="h-11 rounded-lg" onClick={() => navigate(`/cotizaciones/${quick.id}`)}>
+              {quick.estado === 'borrador' ? <Pencil className="mr-2 h-4 w-4" /> : <Eye className="mr-2 h-4 w-4" />}
+              {quick.estado === 'borrador' ? 'Editar cotización' : 'Abrir cotización'}
+            </Button>
             <div className="grid grid-cols-2 gap-2">
               <Button variant="outline" className="h-11 rounded-lg" onClick={() => handleDuplicate(quick.id)}><Copy className="mr-2 h-4 w-4" />Duplicar</Button>
               <Button variant="outline" className="h-11 rounded-lg" onClick={() => handlePDF(quick.id)}><Download className="mr-2 h-4 w-4" />PDF</Button>

@@ -1,15 +1,17 @@
 import type jsPDF from 'jspdf';
 import { formatMXN } from './cotizacionUtils';
 import { logoClaroUrl, nombreEmpresa } from '@/lib/empresa';
+import { cotizacionSellos, cotizacionTitulo, formatHora12, isPedidoPorEncargo, type EstadoCotizacion } from './cotizacionEvento';
 
 export interface CotizacionPDFData {
   folio: string;
   fecha_emision: string; // ISO yyyy-mm-dd
   fecha_evento?: string | null;
+  hora_evento?: string | null;
   num_pax: number;
   sucursal: string;
   tipo_evento?: string | null;
-  estado?: 'borrador' | 'enviada' | 'aceptada' | 'rechazada';
+  estado?: EstadoCotizacion;
   cliente: {
     empresa: string;
     contacto_nombre: string;
@@ -32,19 +34,21 @@ export interface CotizacionPDFData {
   notas_cliente?: string | null;
 }
 
-const drawDraftOverlay = (doc: jsPDF) => {
+const drawDraftOverlay = (doc: jsPDF, banner: boolean) => {
   const pageW = doc.internal.pageSize.getWidth();
   const pageH = doc.internal.pageSize.getHeight();
   const total = doc.getNumberOfPages();
   for (let i = 1; i <= total; i++) {
     doc.setPage(i);
     // Banda informativa bajo el encabezado
-    doc.setFillColor(254, 243, 199); // amber-100
-    doc.rect(0, 0, pageW, 8, 'F');
-    doc.setTextColor(146, 64, 14); // amber-800
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(8);
-    doc.text('DOCUMENTO PROVISIONAL — PENDIENTE DE ENVÍO AL CLIENTE', pageW / 2, 5.5, { align: 'center' });
+    if (banner) {
+      doc.setFillColor(254, 243, 199); // amber-100
+      doc.rect(0, 0, pageW, 8, 'F');
+      doc.setTextColor(146, 64, 14); // amber-800
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(8);
+      doc.text('DOCUMENTO PROVISIONAL — PENDIENTE DE ENVÍO AL CLIENTE', pageW / 2, 5.5, { align: 'center' });
+    }
     // Marca de agua diagonal
     doc.setTextColor(215, 215, 215);
     doc.setFont('helvetica', 'bold');
@@ -102,7 +106,7 @@ export const generateCotizacionPDF = async (data: CotizacionPDFData): Promise<Bl
   doc.setTextColor(30);
   doc.setFontSize(14);
   doc.setFont('helvetica', 'bold');
-  const titulo = `PRESUPUESTO SERVICIO — ${data.tipo_evento || 'Evento'} ${data.num_pax} PAX`;
+  const titulo = cotizacionTitulo(data.tipo_evento, data.num_pax);
   doc.text(titulo, margin, 38);
 
   // Datos contacto
@@ -110,10 +114,16 @@ export const generateCotizacionPDF = async (data: CotizacionPDFData): Promise<Bl
   doc.setFontSize(10);
   doc.setTextColor(60);
   let y = 46;
+  const pedidoEncargo = isPedidoPorEncargo(data.tipo_evento);
   doc.text(`Cliente: ${data.cliente.empresa}`, margin, y); y += 5;
-  doc.text(`Contacto: ${data.cliente.contacto_nombre}`, margin, y); y += 5;
-  doc.text(`Email: ${data.cliente.contacto_email}`, margin, y); y += 5;
-  if (data.fecha_evento) { doc.text(`Fecha del evento: ${formatFecha(data.fecha_evento)}`, margin, y); y += 5; }
+  if (pedidoEncargo) {
+    doc.text(`Celular: ${data.cliente.contacto_telefono || '—'}`, margin, y); y += 5;
+  } else {
+    doc.text(`Contacto: ${data.cliente.contacto_nombre}`, margin, y); y += 5;
+    doc.text(`Email: ${data.cliente.contacto_email}`, margin, y); y += 5;
+  }
+  if (data.fecha_evento) { doc.text(`${pedidoEncargo ? 'Fecha del pedido' : 'Fecha del evento'}: ${formatFecha(data.fecha_evento)}`, margin, y); y += 5; }
+  if (data.hora_evento) { doc.text(`Hora: ${formatHora12(data.hora_evento)}`, margin, y); y += 5; }
   doc.text(`Sucursal: ${data.sucursal}`, margin, y); y += 7;
 
   // Intro
@@ -163,8 +173,8 @@ export const generateCotizacionPDF = async (data: CotizacionPDFData): Promise<Bl
   const valuesX = pageW - margin;
   const linePairs: Array<[string, string, boolean?]> = [
     ['Subtotal:', formatMXN(data.subtotal), true],
-    ...((data.descuento_porcentaje > 0 && data.monto_descuento > 0)
-      ? [[`Descuento ${data.descuento_porcentaje || 0}%:`, `-${formatMXN(data.monto_descuento)}`] as [string, string]]
+    ...(data.monto_descuento > 0
+      ? [[data.descuento_porcentaje > 0 ? `Descuento ${data.descuento_porcentaje}%:` : 'Descuento fijo:', `-${formatMXN(data.monto_descuento)}`] as [string, string]]
       : []),
     ...((data.iva_porcentaje > 0 && data.monto_iva > 0)
       ? [[`IVA ${data.iva_porcentaje}%:`, formatMXN(data.monto_iva)] as [string, string]]
@@ -228,8 +238,8 @@ export const generateCotizacionPDF = async (data: CotizacionPDFData): Promise<Bl
   ];
   cond.forEach((c, i) => doc.text(c, margin, condY + 5 + i * 4));
 
-  const isDraft = !data.estado || (data.estado !== 'enviada' && data.estado !== 'aceptada');
-  if (isDraft) drawDraftOverlay(doc);
+  const sellos = cotizacionSellos(data.estado, data.tipo_evento);
+  if (sellos.marcaAgua) drawDraftOverlay(doc, sellos.banner);
 
   return doc.output('blob');
 };

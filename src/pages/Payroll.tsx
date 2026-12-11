@@ -1,4 +1,4 @@
-import { pendingAguinaldo } from '../../supabase/functions/_shared/aguinaldo';
+import { isAguinaldoPeriod, pendingAguinaldo } from '../../supabase/functions/_shared/aguinaldo';
 import { PageSkeleton } from '@/components/admin/PageSkeleton';
 import { EmptyState } from '@/components/admin/EmptyState';
 import { PageHeader } from '@/components/admin/PageHeader';
@@ -21,12 +21,14 @@ import { es } from 'date-fns/locale';
 import type ExcelJSType from 'exceljs';
 
 import { printPayrollReceipts } from '@/lib/generatePayrollReceipts';
+import { fetchEmployerContributions } from '@/lib/employerContributions';
 import { buildReceiptMaps } from '@/lib/payrollReceiptBuilder';
 
 import { BonusExclusionDialog } from '@/components/BonusExclusionDialog';
 import { BulkPaymentDialog } from '@/components/BulkPaymentDialog';
 import { logoClaroUrl } from '@/lib/empresa';
 import { PayrollProgress, PaidMark } from '@/components/dashboard/PayrollMotion';
+import { AguinaldoCard } from '@/components/dashboard/AguinaldoCard';
 import { PayrollResponsiveCard } from '@/components/dashboard/PayrollResponsiveCard';
 import { paymentProgressCounts } from '@/lib/payrollPresentation';
 
@@ -221,10 +223,8 @@ const Payroll = () => {
     loadPayroll(newPeriod);
   };
 
-  const isSecondQuincenaDecember = (period: string) => {
-    const { month, quincena } = parsePeriod(period);
-    return month === 12 && quincena === 2;
-  };
+  // Quincena de diciembre que lleva el aguinaldo: Q1 desde 2026 (Q2 solo en periodos anteriores a 2026).
+  const isAguinaldoQuincena = (period: string) => isAguinaldoPeriod(period);
 
   const isLastQuincenaOfMonth = (period: string) => {
     const { quincena } = parsePeriod(period);
@@ -316,7 +316,7 @@ const Payroll = () => {
     const bonos = Number(item.bonos) || 0;
     const descuentos = Number(item.descuentos) || 0;
     const adelantos = Number(item.adelantos) || 0;
-    const aguinaldo = isSecondQuincenaDecember(item.periodo) ? (item.pagado ? Number(item.aguinaldo || 0) : pendingAguinaldo(item)) : 0;
+    const aguinaldo = isAguinaldoQuincena(item.periodo) ? (item.pagado ? Number(item.aguinaldo || 0) : pendingAguinaldo(item)) : 0;
 
     // Subtract excluded bonuses in Q2
     const { quincena } = parsePeriod(item.periodo);
@@ -689,7 +689,7 @@ const Payroll = () => {
           Number(payroll.bonos) -
           descuentosPendientes -
           adelantosPendientes +
-          (isSecondQuincenaDecember(payroll.periodo) ? pendingAguinaldo(payroll) : 0);
+          (isAguinaldoQuincena(payroll.periodo) ? pendingAguinaldo(payroll) : 0);
 
         await supabase
           .from('payroll')
@@ -786,8 +786,8 @@ const Payroll = () => {
         total_pagar: Number(selectedPayroll.salario_quincenal_calculado) + adjustedBonos - Number(selectedPayroll.descuentos) - Number(selectedPayroll.adelantos),
       };
 
-      // Si es segunda quincena de diciembre y hay aguinaldo, también marcarlo como pagado
-      if (isSecondQuincenaDecember(currentPeriod) && aguinaldoAmount !== undefined && !selectedPayroll.aguinaldo_pagado) {
+      // Si es la quincena del aguinaldo y hay aguinaldo, también marcarlo como pagado
+      if (isAguinaldoQuincena(currentPeriod) && aguinaldoAmount !== undefined && !selectedPayroll.aguinaldo_pagado) {
         updateData.aguinaldo = aguinaldoAmount;
         updateData.aguinaldo_pagado = true;
         updateData.aguinaldo_fecha_pago = new Date().toISOString().split('T')[0];
@@ -862,10 +862,12 @@ const Payroll = () => {
     }
   };
 
-  const payAguinaldoOnly = async (aguinaldoAmount: number) => {
-    if (!selectedPayroll) return;
+  // `target` permite pagar desde la tarjeta de aguinaldos sin abrir la confirmación de la quincena.
+  const payAguinaldoOnly = async (aguinaldoAmount: number, target?: PayrollItem) => {
+    const payroll = target ?? selectedPayroll;
+    if (!payroll) return;
 
-    setProcessingPayment(selectedPayroll.id);
+    setProcessingPayment(payroll.id);
     try {
       const { data: { user }, error: userError } = await supabase.auth.getUser();
 
@@ -884,9 +886,9 @@ const Payroll = () => {
           aguinaldo_fecha_pago: new Date().toISOString().split('T')[0],
           aguinaldo_pagado_por: user.id,
           // Actualizar total restando el aguinaldo ya pagado
-          total_pagar: Number(selectedPayroll.total_pagar) - aguinaldoAmount
+          total_pagar: Number(payroll.total_pagar) - aguinaldoAmount
         })
-        .eq('id', selectedPayroll.id);
+        .eq('id', payroll.id);
 
       if (error) throw error;
 
@@ -1050,7 +1052,7 @@ const Payroll = () => {
     0
   );
 
-  const totalAguinaldoPendiente = isSecondQuincenaDecember(currentPeriod)
+  const totalAguinaldoPendiente = isAguinaldoQuincena(currentPeriod)
     ? filteredPayrollItems.reduce((sum, item) =>
         sum + (item.aguinaldo_pagado ? 0 : Number(item.aguinaldo || 0)), 0)
     : 0;
@@ -1272,6 +1274,8 @@ const Payroll = () => {
           onPrintReceipts={async () => {
             // Reconstruye novedades + incidencias de asistencia del periodo
             const { novedadesMap, incidentsMap } = await buildReceiptMaps(filteredPayrollItems, currentPeriod);
+            // Aportaciones patronales: bloque informativo; si la lectura falla, el recibo sale sin él.
+            const contributionsMap = await fetchEmployerContributions(currentPeriod).catch(() => ({}));
             printPayrollReceipts(
               filteredPayrollItems,
               getCalculatedTotal,
@@ -1279,7 +1283,9 @@ const Payroll = () => {
               logoClaroUrl(),
               excludedBonuses,
               novedadesMap,
-              incidentsMap
+              incidentsMap,
+              undefined,
+              contributionsMap
             );
           }}
           onExportExcel={exportToExcel}
@@ -1311,13 +1317,21 @@ const Payroll = () => {
               <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted-foreground">
                 <span><strong className="font-semibold text-foreground tabular-nums">{paymentProgress.pending}</strong> pendientes</span>
                 <span><strong className="font-semibold text-foreground tabular-nums">{paymentProgress.total}</strong> empleados</span>
-                {isSecondQuincenaDecember(currentPeriod) && totalAguinaldoPendiente > 0 && (
+                {isAguinaldoQuincena(currentPeriod) && totalAguinaldoPendiente > 0 && (
                   <span>Aguinaldo pendiente: <strong className="font-semibold tabular-nums text-warm">${totalAguinaldoPendiente.toLocaleString('es-MX')}</strong></span>
                 )}
               </div>
             </div>
           </div>
         </section>
+      )}
+
+      {isAguinaldoQuincena(currentPeriod) && (
+        <AguinaldoCard
+          items={filteredPayrollItems}
+          processingId={processingPayment}
+          onPay={(item) => payAguinaldoOnly(Number(item.aguinaldo), item)}
+        />
       )}
 
       {viewMode === 'table' && filteredPayrollItems.length > 0 && (
@@ -1333,7 +1347,7 @@ const Payroll = () => {
                   <TableHead className="text-right">Bonos</TableHead>
                   <TableHead className="text-right">Descuentos</TableHead>
                   <TableHead className="text-right">Adelantos</TableHead>
-                  {isSecondQuincenaDecember(currentPeriod) && (
+                  {isAguinaldoQuincena(currentPeriod) && (
                     <TableHead className="text-right">Aguinaldo</TableHead>
                   )}
                   <TableHead className="text-right">Prima Vac.</TableHead>
@@ -1380,7 +1394,7 @@ const Payroll = () => {
                     <TableCell className="text-right text-warm">
                       {Number(item.adelantos) > 0 ? `-$${Number(item.adelantos).toLocaleString('es-MX')}` : '-'}
                     </TableCell>
-                    {isSecondQuincenaDecember(currentPeriod) && (
+                    {isAguinaldoQuincena(currentPeriod) && (
                       <TableCell className="text-right text-warm">
                         {Number(item.aguinaldo) > 0 ? (() => {
                           const aguinaldoInfo = getAguinaldoInfo(item);
@@ -1705,7 +1719,7 @@ const Payroll = () => {
                     </div>
                   )}
 
-                  {isSecondQuincenaDecember(currentPeriod) && Number(item.aguinaldo) > 0 && (() => {
+                  {isAguinaldoQuincena(currentPeriod) && Number(item.aguinaldo) > 0 && (() => {
                     const aguinaldoInfo = getAguinaldoInfo(item);
                     return (
                       <ResponsiveTooltip
@@ -1829,12 +1843,12 @@ const Payroll = () => {
                         <p className="font-bold text-primary">
                           ${getCalculatedTotal(item).toLocaleString('es-MX')}
                         </p>
-                        {(Number(item.bonos) > 0 || Number(item.descuentos) > 0 || Number(item.adelantos) > 0 || (isSecondQuincenaDecember(currentPeriod) && Number(item.aguinaldo) > 0)) && (
+                        {(Number(item.bonos) > 0 || Number(item.descuentos) > 0 || Number(item.adelantos) > 0 || (isAguinaldoQuincena(currentPeriod) && Number(item.aguinaldo) > 0)) && (
                           <p className="text-xs text-muted-foreground">
                             {Number(item.bonos) > 0 && <span className="text-primary">+{Number(item.bonos).toLocaleString('es-MX')} </span>}
                             {Number(item.descuentos) > 0 && <span className="text-destructive">-{Number(item.descuentos).toLocaleString('es-MX')} </span>}
                             {Number(item.adelantos) > 0 && <span className="text-warm">-{Number(item.adelantos).toLocaleString('es-MX')} </span>}
-                            {isSecondQuincenaDecember(currentPeriod) && Number(item.aguinaldo) > 0 && (() => {
+                            {isAguinaldoQuincena(currentPeriod) && Number(item.aguinaldo) > 0 && (() => {
                               const aguinaldoInfo = getAguinaldoInfo(item);
                               return (
                                 <ResponsiveTooltip
@@ -1989,7 +2003,7 @@ const Payroll = () => {
         loading={processingPayment === selectedPayroll?.id}
         aguinaldo={selectedPayroll?.aguinaldo || 0}
         aguinaldoPagado={selectedPayroll?.aguinaldo_pagado || false}
-        showAguinaldo={isSecondQuincenaDecember(currentPeriod)}
+        showAguinaldo={isAguinaldoQuincena(currentPeriod)}
         onPayAguinaldoOnly={payAguinaldoOnly}
         excludedBonuses={selectedPayroll ? (() => {
           const exc = excludedBonuses[selectedPayroll.employee_id];

@@ -1,5 +1,5 @@
 export const HISTORY_PAGE_SIZE = 25;
-export const HISTORY_SECTIONS = ['payroll', 'salary', 'vacations', 'liquidaciones'] as const;
+export const HISTORY_SECTIONS = ['payroll', 'salary', 'vacations', 'liquidaciones', 'patronales'] as const;
 export type HistorySection = typeof HISTORY_SECTIONS[number];
 
 export function historySection(value: string | null): HistorySection {

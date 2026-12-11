@@ -9,6 +9,8 @@ import { Button } from '@/components/ui/button';
 import { Receipt, Download, ChevronDown, ChevronUp, Eye } from 'lucide-react';
 import { format } from 'date-fns';
 import { printPayrollReceipts } from '@/lib/generatePayrollReceipts';
+import { fetchEmployerContributions } from '@/lib/employerContributions';
+import { EmployerContributionsBlock } from '@/components/employer-payments/EmployerContributionsBlock';
 import { buildReceiptMaps } from '@/lib/payrollReceiptBuilder';
 import { getHolidayDates } from '@/lib/holidays';
 import { usePortalReceipts, fetchPortalReceiptsEnabled } from '@/hooks/usePortalReceipts';
@@ -187,7 +189,8 @@ const PortalPayroll = () => {
         undefined,
         novedadesMap,
         incidentsMap,
-        previewOnly
+        previewOnly,
+        await fetchEmployerContributions(payroll.periodo).catch(() => ({}))
       );
     } catch {
       // Silent fail
@@ -313,6 +316,8 @@ const PortalPayroll = () => {
                           </div>
                         )}
                       </div>
+
+                      <EmployerContributionsBlock periodo={p.periodo} employeeId={p.employee_id || employeeId || ''} />
 
                       {p.comentarios && (
                         <div>

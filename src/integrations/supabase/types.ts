@@ -250,6 +250,66 @@ export type Database = {
           },
         ]
       }
+      branch_expenses: {
+        Row: {
+          comprobante_path: string
+          created_at: string
+          created_by: string | null
+          detalle: string | null
+          employee_id: string | null
+          fecha: string
+          id: string
+          metodo_pago: string
+          monto: number
+          proveedor: string
+          registrado_por_nombre: string | null
+          sucursal: string
+          ticket_caja_path: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          comprobante_path: string
+          created_at?: string
+          created_by?: string | null
+          detalle?: string | null
+          employee_id?: string | null
+          fecha: string
+          id?: string
+          metodo_pago: string
+          monto: number
+          proveedor: string
+          registrado_por_nombre?: string | null
+          sucursal: string
+          ticket_caja_path?: string | null
+          updated_at?: string
+        }
+        Update: {
+          comprobante_path?: string
+          created_at?: string
+          created_by?: string | null
+          detalle?: string | null
+          employee_id?: string | null
+          fecha?: string
+          id?: string
+          metodo_pago?: string
+          monto?: number
+          proveedor?: string
+          registrado_por_nombre?: string | null
+          sucursal?: string
+          ticket_caja_path?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "branch_expenses_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       calendar_event_completions: {
         Row: {
           completado_en: string
@@ -1307,6 +1367,8 @@ export type Database = {
         Row: {
           cargo_servicio: number
           cliente_id: string | null
+          cliente_nombre: string | null
+          cliente_telefono: string | null
           created_at: string
           created_by: string | null
           descuento_porcentaje: number
@@ -1314,6 +1376,7 @@ export type Database = {
           fecha_emision: string
           fecha_evento: string | null
           folio: string
+          hora_evento: string | null
           id: string
           iva_porcentaje: number
           monto_descuento: number
@@ -1331,6 +1394,8 @@ export type Database = {
         Insert: {
           cargo_servicio?: number
           cliente_id?: string | null
+          cliente_nombre?: string | null
+          cliente_telefono?: string | null
           created_at?: string
           created_by?: string | null
           descuento_porcentaje?: number
@@ -1338,6 +1403,7 @@ export type Database = {
           fecha_emision?: string
           fecha_evento?: string | null
           folio: string
+          hora_evento?: string | null
           id?: string
           iva_porcentaje?: number
           monto_descuento?: number
@@ -1354,6 +1420,8 @@ export type Database = {
         Update: {
           cargo_servicio?: number
           cliente_id?: string | null
+          cliente_nombre?: string | null
+          cliente_telefono?: string | null
           created_at?: string
           created_by?: string | null
           descuento_porcentaje?: number
@@ -1361,6 +1429,7 @@ export type Database = {
           fecha_emision?: string
           fecha_evento?: string | null
           folio?: string
+          hora_evento?: string | null
           id?: string
           iva_porcentaje?: number
           monto_descuento?: number
@@ -1640,6 +1709,7 @@ export type Database = {
           puede_ver_proveedores: boolean
           puesto: string
           rfc: string | null
+          salario_declarado_imss: number | null
           salario_diario: number | null
           salario_mensual: number
           sin_nomina: boolean
@@ -1703,6 +1773,7 @@ export type Database = {
           puede_ver_proveedores?: boolean
           puesto: string
           rfc?: string | null
+          salario_declarado_imss?: number | null
           salario_diario?: never
           salario_mensual: number
           sin_nomina?: boolean
@@ -1765,6 +1836,7 @@ export type Database = {
           puede_ver_proveedores?: boolean
           puesto?: string
           rfc?: string | null
+          salario_declarado_imss?: number | null
           salario_diario?: never
           salario_mensual?: number
           sin_nomina?: boolean
@@ -1774,6 +1846,101 @@ export type Database = {
           tipo_contratacion?: string | null
           tipo_identificacion?: string | null
           updated_at?: string | null
+        }
+        Relationships: []
+      }
+      employer_payment_allocations: {
+        Row: {
+          created_at: string
+          employee_id: string
+          id: string
+          monto: number
+          payment_id: string
+          salario_declarado: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          employee_id: string
+          id?: string
+          monto: number
+          payment_id: string
+          salario_declarado?: number
+        }
+        Update: {
+          created_at?: string
+          employee_id?: string
+          id?: string
+          monto?: number
+          payment_id?: string
+          salario_declarado?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "employer_payment_allocations_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "employer_payment_allocations_payment_id_fkey"
+            columns: ["payment_id"]
+            isOneToOne: false
+            referencedRelation: "employer_payments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      employer_payments: {
+        Row: {
+          comprobante_path: string | null
+          conceptos: NonNullable<Json>
+          created_at: string
+          created_by: string | null
+          distribuir_todos: boolean
+          fecha_pago: string
+          folio: string | null
+          id: string
+          institucion: string
+          notas: string | null
+          periodo_cubierto: string | null
+          periodo_recibo: string
+          total: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          comprobante_path?: string | null
+          conceptos?: NonNullable<Json>
+          created_at?: string
+          created_by?: string | null
+          distribuir_todos?: boolean
+          fecha_pago: string
+          folio?: string | null
+          id?: string
+          institucion: string
+          notas?: string | null
+          periodo_cubierto?: string | null
+          periodo_recibo: string
+          total: number
+          updated_at?: string
+        }
+        Update: {
+          comprobante_path?: string | null
+          conceptos?: NonNullable<Json>
+          created_at?: string
+          created_by?: string | null
+          distribuir_todos?: boolean
+          fecha_pago?: string
+          folio?: string | null
+          id?: string
+          institucion?: string
+          notas?: string | null
+          periodo_cubierto?: string | null
+          periodo_recibo?: string
+          total?: number
+          updated_at?: string
         }
         Relationships: []
       }
@@ -3797,6 +3964,18 @@ export type Database = {
           sucursal: string
           supply_item_id: string
           unidad: string
+        }[]
+      }
+      get_employer_contributions: {
+        Args: { p_periodo: string }
+        Returns: {
+          concepto: string
+          employee_id: string
+          fecha_pago: string
+          institucion: string
+          monto: number
+          payment_id: string
+          periodo_cubierto: string
         }[]
       }
       get_paid_payroll_periods: {

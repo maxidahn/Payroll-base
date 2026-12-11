@@ -23,6 +23,7 @@ const Dashboard = lazyWithRetry(() => import("./pages/Dashboard"));
 const Employees = lazyWithRetry(() => import("./pages/Employees"));
 const EmployeeForm = lazyWithRetry(() => import("./pages/EmployeeForm"));
 const Payroll = lazyWithRetry(() => import("./pages/Payroll"));
+const EmployerPayments = lazyWithRetry(() => import("./pages/EmployerPayments"));
 const Novedades = lazyWithRetry(() => import("./pages/Novedades"));
 const GeneratePayrolls = lazyWithRetry(() => import("./pages/GeneratePayrolls"));
 const Vacations = lazyWithRetry(() => import("./pages/Vacations"));
@@ -36,6 +37,8 @@ const Cotizaciones = lazyWithRetry(() => import("./pages/Cotizaciones"));
 const CotizacionForm = lazyWithRetry(() => import("./pages/CotizacionForm"));
 const CotizacionClientes = lazyWithRetry(() => import("./pages/CotizacionClientes"));
 const Kudos = lazyWithRetry(() => import("./pages/Kudos"));
+const BranchExpensesAdmin = lazyWithRetry(() => import("./pages/BranchExpensesAdmin"));
+const PortalBranchExpenses = lazyWithRetry(() => import("./pages/portal/PortalBranchExpenses"));
 
 // Lazy: portal pages
 const PortalDashboard = lazyWithRetry(() => import("./pages/portal/PortalDashboard"));
@@ -143,6 +146,7 @@ const App = () => (
                   <Route path="/generate-payrolls" element={<ProtectedRoute><Layout>{withSuspense(<GeneratePayrolls />)}</Layout></ProtectedRoute>} />
                   <Route path="/vacations" element={<ProtectedRoute><Layout><SectionTabs section="personal" />{withSuspense(<Vacations />)}</Layout></ProtectedRoute>} />
                   <Route path="/history" element={<ProtectedRoute><Layout><SectionTabs section="nomina" />{withSuspense(<History />)}</Layout></ProtectedRoute>} />
+                  <Route path="/pagos-patronales" element={<ProtectedRoute><Layout><SectionTabs section="nomina" />{withSuspense(<EmployerPayments />)}</Layout></ProtectedRoute>} />
                   <Route path="/tasks" element={<ProtectedRoute><Layout>{withSuspense(<Tasks />)}</Layout></ProtectedRoute>} />
                   <Route path="/settings" element={<ProtectedRoute><Layout>{withSuspense(<Settings />)}</Layout></ProtectedRoute>} />
 
@@ -175,6 +179,8 @@ const App = () => (
                   <Route path="/portal/calendario" element={<EmployeeProtectedRoute><PortalLayout>{withSuspense(<CalendarPage />)}</PortalLayout></EmployeeProtectedRoute>} />
                   <Route path="/portal/compras" element={<EmployeeProtectedRoute><PortalLayout>{withSuspense(<PortalPurchases />)}</PortalLayout></EmployeeProtectedRoute>} />
                   <Route path="/portal/mi-sucursal" element={<EmployeeProtectedRoute><PortalLayout>{withSuspense(<PortalMiSucursal />)}</PortalLayout></EmployeeProtectedRoute>} />
+                  <Route path="/gastos-sucursal" element={<ProtectedRoute><Layout>{withSuspense(<BranchExpensesAdmin />)}</Layout></ProtectedRoute>} />
+                  <Route path="/portal/gastos" element={<EmployeeProtectedRoute><PortalLayout>{withSuspense(<PortalBranchExpenses />)}</PortalLayout></EmployeeProtectedRoute>} />
                   <Route path="/portal/checklist" element={<EmployeeProtectedRoute><PortalLayout>{withSuspense(<PortalLeaderChecklist />)}</PortalLayout></EmployeeProtectedRoute>} />
                   <Route path="/portal/feedback" element={<ProtectedRoute><Layout>{withSuspense(<PortalFeedback />)}</Layout></ProtectedRoute>} />
 

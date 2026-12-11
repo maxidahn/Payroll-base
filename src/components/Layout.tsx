@@ -24,6 +24,7 @@ import {
   Sparkles,
   Contact,
   CalendarDays,
+  Landmark,
 } from 'lucide-react';
 import { useState, useEffect, useCallback } from 'react';
 import { TooltipProvider } from '@/components/ui/tooltip';
@@ -191,6 +192,7 @@ const Layout = ({ children }: { children: React.ReactNode }) => {
       items: [
         { path: '/novedades', label: 'Novedades', icon: DollarSign },
         { path: '/history', label: 'Historial y recibos', icon: History },
+        { path: '/pagos-patronales', label: 'Pagos patronales', icon: Landmark },
       ],
     },
     {
@@ -205,6 +207,7 @@ const Layout = ({ children }: { children: React.ReactNode }) => {
       items: [
         { path: '/supply-orders', label: 'Insumos', icon: Package },
         { path: '/compras', label: 'Compras', icon: ShoppingCart },
+        ...(isAdmin ? [{ path: '/gastos-sucursal', label: 'Gastos de sucursal', icon: Wallet }] : []),
         { path: '/proveedores', label: 'Agenda Proveedores', icon: Contact },
       ],
     },

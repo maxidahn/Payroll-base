@@ -1,5 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.81.1';
-import { annualAguinaldo } from '../_shared/aguinaldo.ts';
+import { annualAguinaldo, isAguinaldoPeriod } from '../_shared/aguinaldo.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -199,7 +199,7 @@ Deno.serve(async (req) => {
         const descuentos = descuentosPorEmpleado[emp.id] || 0;
         const bonosNovedades = esUltimaQuincena ? (bonosPorEmpleado[emp.id] || 0) : 0;
         const totalBonos = bonosBase + bonosNovedades;
-        const aguinaldo = monthNum === 12 && quincena === 2
+        const aguinaldo = isAguinaldoPeriod(period)
           ? annualAguinaldo(emp.salario_mensual, emp.fecha_ingreso, yearNum, emp.fecha_fin_contrato)
           : 0;
 

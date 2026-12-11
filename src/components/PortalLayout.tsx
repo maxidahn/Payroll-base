@@ -27,6 +27,7 @@ import {
   ListChecks,
   CalendarDays,
   GraduationCap,
+  Wallet,
 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import EmpresaLogo from '@/components/brand/EmpresaLogo';
@@ -86,6 +87,7 @@ const PortalLayout = ({ children }: { children: React.ReactNode }) => {
     { path: '/portal/solicitudes', label: 'Mis Solicitudes', icon: ClipboardList },
     { path: '/portal/mi-sucursal', label: 'Mi Sucursal', icon: Users },
     { path: '/portal/checklist', label: 'Checklist del Líder', icon: ListChecks },
+    { path: '/portal/gastos', label: 'Gastos de Sucursal', icon: Wallet },
     { path: '/portal/supply-orders', label: 'Pedir Insumos', icon: Package },
     { path: '/portal/comprar-insumos', label: 'Comprar Insumos', icon: ShoppingCart },
     { path: '/portal/compras', label: 'Compras', icon: ShoppingCart },
@@ -105,6 +107,7 @@ const PortalLayout = ({ children }: { children: React.ReactNode }) => {
     if (item.path === '/cotizaciones' && !puedeCotizar) return false;
     if (item.path === '/portal/mi-sucursal' && !esLider) return false;
     if (item.path === '/portal/checklist' && !esLider) return false;
+    if (item.path === '/portal/gastos' && !esLider) return false;
     if (item.path === '/portal/attendance' && (isAdmin || isHR)) return false;
     if (item.path === '/portal/proveedores' && !puedeProveedores) return false;
     if (item.path === '/portal/calendario' && !esLider && !isAdmin) return false;

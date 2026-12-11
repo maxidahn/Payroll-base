@@ -1,5 +1,5 @@
 import { test, expect } from 'bun:test';
-import { annualAguinaldo, pendingAguinaldo } from '../../supabase/functions/_shared/aguinaldo.ts';
+import { annualAguinaldo, isAguinaldoPeriod, pendingAguinaldo } from '../../supabase/functions/_shared/aguinaldo.ts';
 
 test('sueldo 18,000 y 3 años: 15 días completos en diciembre 2026 = $9,000', () => {
   expect(annualAguinaldo(18000, '2023-12-01', 2026)).toBe(9000);
@@ -19,4 +19,12 @@ test('el 1 de enero recibe completo y los años bisiestos usan 366 días', () =>
 test('contratos terminados devengan hasta su último día y no antes del ingreso', () => {
   expect(annualAguinaldo(12000, '2026-01-01', 2026, '2026-06-30')).toBe(2975);
   expect(annualAguinaldo(12000, '2027-01-01', 2026)).toBe(0);
+});
+test('el aguinaldo se paga en la primera quincena de diciembre desde 2026 y en los años siguientes', () => {
+  expect(isAguinaldoPeriod('2026-12-Q1')).toBe(true);
+  expect(isAguinaldoPeriod('2026-12-Q2')).toBe(false);
+  expect(isAguinaldoPeriod('2027-12-Q1')).toBe(true);
+  expect(isAguinaldoPeriod('2030-12-Q2')).toBe(false);
+  expect(isAguinaldoPeriod('2026-11-Q1')).toBe(false);
+  expect(isAguinaldoPeriod('2025-12-Q2')).toBe(true);
 });
