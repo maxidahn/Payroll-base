@@ -46,6 +46,11 @@ describe('Pedido por Encargo', () => {
     expect(cotizacionTitulo(PEDIDO_POR_ENCARGO, 1)).toBe('PRESUPUESTO — Pedido por Encargo');
     expect(cotizacionTitulo('Comida', 25)).toBe('PRESUPUESTO SERVICIO — Comida 25 PAX');
   });
+
+  it('un giro que cotiza pedidos no lleva personas en el título', () => {
+    expect(cotizacionTitulo('Mayoreo', 1, false)).toBe('PRESUPUESTO — Mayoreo');
+    expect(cotizacionTitulo('', 1, false)).toBe('PRESUPUESTO — Cotización');
+  });
 });
 
 describe('hora en formato de 12 horas', () => {

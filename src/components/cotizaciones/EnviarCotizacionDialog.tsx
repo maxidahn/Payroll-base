@@ -1,4 +1,4 @@
-import { nombreEmpresa } from '@/lib/empresa';
+import { giroActual, nombreEmpresa } from '@/lib/empresa';
 import { useEffect, useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -29,8 +29,8 @@ const EnviarCotizacionDialog = ({ open, onOpenChange, cotizacionId, pdfData, onS
   useEffect(() => {
     if (open) {
       setTo(pdfData.cliente.contacto_email);
-      setSubject(`Cotización ${nombreEmpresa()} — ${cotizacionTitulo(pdfData.tipo_evento, pdfData.num_pax).replace('PRESUPUESTO SERVICIO — ', '').replace('PRESUPUESTO — ', '')}`);
-      setBody(`Hola ${pdfData.cliente.contacto_nombre},\n\nTe compartimos la cotización solicitada para el servicio de alimentos. Estamos disponibles para resolver cualquier consulta.\n\n¡Gracias por confiar en ${nombreEmpresa()}!`);
+      setSubject(`Cotización ${nombreEmpresa()} — ${cotizacionTitulo(pdfData.tipo_evento, pdfData.num_pax, giroActual().cotizacion.conPersonas).replace('PRESUPUESTO SERVICIO — ', '').replace('PRESUPUESTO — ', '')}`);
+      setBody(`Hola ${pdfData.cliente.contacto_nombre},\n\nTe compartimos la cotización solicitada para ${giroActual().cotizacion.motivo}. Estamos disponibles para resolver cualquier consulta.\n\n¡Gracias por confiar en ${nombreEmpresa()}!`);
     }
   }, [open, pdfData]);
 

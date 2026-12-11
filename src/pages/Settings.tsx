@@ -1,3 +1,4 @@
+import { useGiro } from '@/lib/empresa';
 import { isAguinaldoPeriod } from '../../supabase/functions/_shared/aguinaldo';
 import { useCachedRead } from '@/hooks/useCachedRead';
 import { SwitchRow, MobileSaveBar } from '@/components/settings/SettingsForm';
@@ -208,6 +209,7 @@ const Settings = () => {
   const [tolerancia, setTolerancia] = useState('15');
   const [loading, setLoading] = useState(true);
   // Sección activa en la URL (?seccion=) para que recargar o volver atrás no la pierda
+  const giro = useGiro();
   const [settingsParams, setSettingsParams] = useSearchParams();
   const sectionParam = settingsParams.get('seccion');
   const settingsTab = sectionParam ?? (isAdmin ? 'ficha' : 'empresa');
@@ -625,7 +627,7 @@ const Settings = () => {
       label: 'Operación',
       items: [
         { value: 'insumos', label: 'Insumos', icon: Package, desc: 'Catálogo, mínimos y proveedores' },
-        { value: 'menu', label: 'Menú y precios', icon: FileText, desc: 'Productos y precios para cotizar' },
+        { value: 'menu', label: `${giro.catalogo} y precios`, icon: FileText, desc: `${giro.articulo}s y precios para cotizar` },
         { value: 'feedback', label: 'Quejas y sugerencias', icon: MessageSquare, desc: 'QR de quejas por sucursal' },
         ...(isAdmin ? [{ value: 'usuarios', label: 'Usuarios y accesos', icon: Users, desc: 'Cuentas, roles y contraseñas' }] : []),
       ],

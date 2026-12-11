@@ -1,4 +1,4 @@
-import { nombreEmpresa } from '@/lib/empresa';
+import { nombreEmpresa, useGiro } from '@/lib/empresa';
 import { PageHeader, AdminVisualContext } from '@/components/admin/PageHeader';
 import { useIsDesktop } from '@/components/admin/QuickSheet';
 import { useContext, Fragment, useEffect, useMemo, useRef, useState } from 'react';
@@ -23,7 +23,7 @@ import ClienteDialog from '@/components/cotizaciones/ClienteDialog';
 import ClienteSearchSelect from '@/components/cotizaciones/ClienteSearchSelect';
 import EnviarCotizacionDialog from '@/components/cotizaciones/EnviarCotizacionDialog';
 import Hora12Field from '@/components/cotizaciones/Hora12Field';
-import { PEDIDO_POR_ENCARGO, cotizacionCerrada, cotizacionSellos, cotizacionTitulo, formatHora12, isPedidoPorEncargo, validarContactoCotizacion } from '@/lib/cotizacionEvento';
+import { cotizacionCerrada, cotizacionSellos, cotizacionTitulo, formatHora12, isPedidoPorEncargo, validarContactoCotizacion } from '@/lib/cotizacionEvento';
 import { DndContext, closestCenter, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy, useSortable, arrayMove } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
@@ -32,7 +32,6 @@ interface Item { key: string; nombre_producto: string; precio_unitario: number; 
 interface Cliente { id: string; empresa: string; contacto_nombre: string; contacto_email: string; contacto_telefono: string | null; }
 interface MenuItem { id: string; nombre: string; categoria: string; precio: number; sucursal?: string | null; }
 
-const TIPOS = ['Coffee Break', 'Desayuno', 'Comida', 'Merienda', PEDIDO_POR_ENCARGO, 'Otro'];
 const newKey = () => Math.random().toString(36).slice(2);
 
 const SortableRow = ({ item, idx, onChange, onRemove, multiDay, numDays }: { item: Item; idx: number; onChange: (it: Item) => void; onRemove: () => void; multiDay?: boolean; numDays?: number; }) => {
@@ -79,6 +78,8 @@ const ItemCard = ({ item, idx, onChange, onRemove, multiDay, numDays }: { item: 
 );
 
 const CotizacionForm = () => {
+  const giro = useGiro();
+  const conPersonas = giro.cotizacion.conPersonas;
   const { id } = useParams();
   const navigate = useNavigate();
   const confirm = useConfirm();
@@ -130,6 +131,8 @@ const CotizacionForm = () => {
 
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
   const pedidoEncargo = isPedidoPorEncargo(tipoEvento);
+  // Una cotización vieja conserva su tipo aunque el giro ya no lo ofrezca.
+  const tipos = tipoEvento && !giro.cotizacion.tipos.includes(tipoEvento) ? [tipoEvento, ...giro.cotizacion.tipos] : giro.cotizacion.tipos;
 
   useEffect(() => {
     const onClick = (e: MouseEvent) => {
@@ -225,7 +228,7 @@ const CotizacionForm = () => {
     const errorContacto = validarContactoCotizacion({ tipoEvento, clienteId, clienteNombre, clienteTelefono });
     if (errorContacto) return errorContacto;
     if (!sucursal) return 'Selecciona la sucursal';
-    if (!tipoEvento) return 'Selecciona el tipo de evento';
+    if (!tipoEvento) return `Selecciona el ${giro.cotizacion.etiquetaTipo.toLowerCase()}`;
     if (items.length === 0) return 'Agrega al menos 1 producto';
     return null;
   };
@@ -239,7 +242,7 @@ const CotizacionForm = () => {
       fecha_evento: fechaEvento || null, hora_evento: horaEvento || null,
       cliente_nombre: pedidoEncargo ? clienteNombre.trim() : null,
       cliente_telefono: pedidoEncargo ? clienteTelefono.trim() : null,
-      fecha_emision: fechaEmision, num_pax: pedidoEncargo ? 1 : numPax,
+      fecha_emision: fechaEmision, num_pax: pedidoEncargo || !conPersonas ? 1 : numPax,
       descuento_porcentaje: descuentoTipo === 'porcentaje' ? descPct : 0, iva_porcentaje: ivaPct, cargo_servicio: cargoServ,
       subtotal: totales.subtotal, monto_descuento: totales.monto_descuento,
       monto_iva: totales.monto_iva, total: totales.total,
@@ -366,7 +369,7 @@ const CotizacionForm = () => {
       fecha_evento: fechaEvento || null, hora_evento: horaEvento || null,
       cliente_nombre: pedidoEncargo ? clienteNombre.trim() : null,
       cliente_telefono: pedidoEncargo ? clienteTelefono.trim() : null,
-      fecha_emision: new Date().toISOString().slice(0, 10), num_pax: pedidoEncargo ? 1 : numPax,
+      fecha_emision: new Date().toISOString().slice(0, 10), num_pax: pedidoEncargo || !conPersonas ? 1 : numPax,
       descuento_porcentaje: descuentoTipo === 'porcentaje' ? descPct : 0, iva_porcentaje: ivaPct, cargo_servicio: cargoServ,
       subtotal: totales.subtotal, monto_descuento: totales.monto_descuento,
       monto_iva: totales.monto_iva, total: totales.total,
@@ -399,7 +402,7 @@ const CotizacionForm = () => {
       <fieldset disabled={cerrada} className="m-0 min-w-0 space-y-6 border-0 p-0">
       <Card className="rounded-xl shadow-elev-sm">
         <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle className="text-base">{pedidoEncargo ? 'Datos del pedido' : 'Datos del evento'}</CardTitle>
+          <CardTitle className="text-base">{pedidoEncargo ? 'Datos del pedido' : giro.cotizacion.tituloDatos}</CardTitle>
           {locked && <span className="text-xs text-muted-foreground flex items-center gap-1"><Lock className="h-3 w-3" /> {cerrada ? 'Bloqueado: cotización cerrada' : 'Bloqueado: cotización ya enviada'}</span>}
         </CardHeader>
         <CardContent className={`grid grid-cols-1 md:grid-cols-2 ${pedidoEncargo ? 'lg:grid-cols-4' : 'lg:grid-cols-4 xl:grid-cols-5'} gap-4`}>
@@ -409,15 +412,15 @@ const CotizacionForm = () => {
               <SelectContent className="rounded-xl shadow-elev-lg">{sucursales.map((s) => <SelectItem key={s.nombre} value={s.nombre}>{s.nombre}</SelectItem>)}</SelectContent>
             </Select>
           </div>
-          <div><Label htmlFor="tipo-evento">Tipo de evento *</Label>
+          <div><Label htmlFor="tipo-evento">{giro.cotizacion.etiquetaTipo} *</Label>
             <Select value={tipoEvento} onValueChange={setTipoEvento} disabled={locked}>
               <SelectTrigger id="tipo-evento" className="admin-field rounded-lg"><SelectValue placeholder="Seleccionar..." /></SelectTrigger>
-              <SelectContent className="rounded-xl shadow-elev-lg">{TIPOS.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent>
+              <SelectContent className="rounded-xl shadow-elev-lg">{tipos.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent>
             </Select>
           </div>
-          <div><Label>{pedidoEncargo ? 'Fecha del pedido' : 'Fecha del evento'}</Label><Input className="admin-field rounded-lg" type="date" value={fechaEvento} onChange={(e) => setFechaEvento(e.target.value)} disabled={locked} /></div>
+          <div><Label>{pedidoEncargo ? 'Fecha del pedido' : giro.cotizacion.etiquetaFecha}</Label><Input className="admin-field rounded-lg" type="date" value={fechaEvento} onChange={(e) => setFechaEvento(e.target.value)} disabled={locked} /></div>
           <div><Label>Hora</Label><Hora12Field value={horaEvento} onChange={setHoraEvento} disabled={locked} /></div>
-          {!pedidoEncargo && <div><Label>N° de personas *</Label><Input className="admin-field rounded-lg" type="number" min={1} value={numPax === 0 ? '' : numPax} onChange={(e) => { const v = e.target.value; setNumPax(v === '' ? 0 : parseInt(v) || 0); }} onBlur={() => { if (!numPax || numPax < 1) setNumPax(1); }} disabled={locked} /></div>}
+          {!pedidoEncargo && conPersonas && <div><Label>N° de personas *</Label><Input className="admin-field rounded-lg" type="number" min={1} value={numPax === 0 ? '' : numPax} onChange={(e) => { const v = e.target.value; setNumPax(v === '' ? 0 : parseInt(v) || 0); }} onBlur={() => { if (!numPax || numPax < 1) setNumPax(1); }} disabled={locked} /></div>}
         </CardContent>
       </Card>
 
@@ -461,7 +464,7 @@ const CotizacionForm = () => {
             <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <Input
               className="pl-9 admin-field"
-              placeholder="Buscar producto del menú (escribe para filtrar)..."
+              placeholder={`Buscar en ${giro.catalogo.toLowerCase()} (escribe para filtrar)...`}
               value={searchProd}
               onChange={(e) => { setSearchProd(e.target.value); setShowSearch(true); setHighlightIdx(0); }}
               onFocus={() => { setShowSearch(true); setHighlightIdx(0); }}
@@ -477,7 +480,7 @@ const CotizacionForm = () => {
               <div className="absolute z-20 mt-1 w-full bg-popover border rounded-lg shadow-elev-lg max-h-72 overflow-auto">
                 {filteredMenu.length === 0 ? (
                   <div className="px-3 py-3 text-sm text-muted-foreground">
-                    {menuItems.length === 0 ? 'No hay productos en el catálogo. Agrégalos en Configuraciones → Menú.' : 'Sin coincidencias'}
+                    {menuItems.length === 0 ? `Todavía no hay nada cargado. Agrégalo en Configuración → ${giro.catalogo} y precios.` : 'Sin coincidencias'}
                   </div>
                 ) : filteredMenu.map((m, i) => (
                   <button
@@ -503,7 +506,7 @@ const CotizacionForm = () => {
           <div className="flex flex-wrap items-center gap-3 rounded-lg border p-3 bg-muted/30">
             <label className="flex items-center gap-2 text-sm font-medium">
               <input type="checkbox" checked={multiDay} disabled={locked} onChange={(e) => toggleMultiDay(e.target.checked)} className="h-4 w-4 accent-primary" />
-              Evento de varios días
+              {conPersonas ? 'Evento de varios días' : 'Varios días'}
             </label>
             {multiDay && (
               <>
@@ -715,7 +718,7 @@ const CotizacionForm = () => {
                     <div className="flex items-start justify-between gap-6">
                       <div>
                         <div className="text-xs uppercase tracking-wide text-muted-foreground">{nombreEmpresa()}</div>
-                        <h2 className="mt-3 text-xl font-bold">{cotizacionTitulo(pdfData.tipo_evento, pdfData.num_pax)}</h2>
+                        <h2 className="mt-3 text-xl font-bold">{cotizacionTitulo(pdfData.tipo_evento, pdfData.num_pax, conPersonas)}</h2>
                       </div>
                       <div className="text-right text-sm text-muted-foreground whitespace-nowrap">
                         <div>Folio: <span className="font-mono text-foreground">{pdfData.folio}</span></div>
@@ -731,13 +734,13 @@ const CotizacionForm = () => {
                         <div><span className="text-muted-foreground">Email:</span> {pdfData.cliente.contacto_email}</div>
                       </>}
                       <div><span className="text-muted-foreground">Sucursal:</span> {pdfData.sucursal}</div>
-                      {pdfData.fecha_evento && <div><span className="text-muted-foreground">{pedidoEncargo ? 'Fecha del pedido' : 'Fecha del evento'}:</span> {new Date(pdfData.fecha_evento + 'T12:00:00').toLocaleDateString('es-MX')}</div>}
+                      {pdfData.fecha_evento && <div><span className="text-muted-foreground">{pedidoEncargo ? 'Fecha del pedido' : giro.cotizacion.etiquetaFecha}:</span> {new Date(pdfData.fecha_evento + 'T12:00:00').toLocaleDateString('es-MX')}</div>}
                       {pdfData.hora_evento && <div><span className="text-muted-foreground">Hora:</span> {formatHora12(pdfData.hora_evento)}</div>}
                     </div>
                     <p className="text-sm text-muted-foreground">El motivo del presente es hacerle llegar la cotización solicitada a {nombreEmpresa()}, donde podrá encontrar el detalle del servicio solicitado.</p>
                     <div className="rounded-lg border overflow-hidden">
                       <Table>
-                        <TableHeader><TableRow>{multiDay && <TableHead>Día</TableHead>}<TableHead>Alimento</TableHead><TableHead className="text-center">Cantidad</TableHead><TableHead className="text-right">Precio unit.</TableHead><TableHead className="text-right">Subtotal</TableHead></TableRow></TableHeader>
+                        <TableHeader><TableRow>{multiDay && <TableHead>Día</TableHead>}<TableHead>{giro.articulo}</TableHead><TableHead className="text-center">Cantidad</TableHead><TableHead className="text-right">Precio unit.</TableHead><TableHead className="text-right">Subtotal</TableHead></TableRow></TableHeader>
                         <TableBody>{pdfData.items.map((it, idx) => {
                           const next = pdfData.items[idx + 1];
                           const endOfDay = multiDay && (!next || next.dia !== it.dia);

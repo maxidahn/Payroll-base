@@ -23,7 +23,7 @@ export interface KudoRow {
 
 export const DEFAULT_CATEGORIES: KudoCategory[] = [
   { key: 'teamwork', label: 'Trabajo en equipo', emoji: '🤝' },
-  { key: 'service', label: 'Excelencia en el servicio', emoji: '⭐' },
+  { key: 'service', label: 'Excelencia en el servicio', emoji: '⭐' }, // cambia de nombre con el giro (src/lib/giro.ts),
   { key: 'vibe', label: 'Buena onda', emoji: '💛' },
   { key: 'initiative', label: 'Iniciativa', emoji: '🚀' },
   { key: 'save', label: 'Salvada del día', emoji: '🦸' },

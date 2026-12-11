@@ -1,3 +1,4 @@
+import { useGiro } from '@/lib/empresa';
 import { pendingAguinaldo } from '../../supabase/functions/_shared/aguinaldo';
 import { StatusIndicator } from '@/components/admin/StatusIndicator';
 import { EmptyState } from '@/components/admin/EmptyState';
@@ -29,6 +30,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { ProcessingOverlay } from '@/components/ui/processing-overlay';
 
 const EmployeeForm = () => {
+  const giro = useGiro();
   const confirm = useConfirm();
   const { id } = useParams();
   const navigate = useNavigate();
@@ -708,6 +710,9 @@ const EmployeeForm = () => {
     }
   };
 
+  // Las propinas solo aplican a ciertos giros; si un empleado ya tiene un monto cargado, el campo sigue visible.
+  const mostrarPropinas = giro.propinas || (parseFloat(parseCurrency(formData.propinas_promedio)) || 0) > 0;
+
   if (initialLoading) {
     return (
       <div className="flex items-center justify-center h-96">
@@ -1322,10 +1327,12 @@ const EmployeeForm = () => {
                     <Input className="admin-field rounded-lg" id="salario_declarado_imss" type="text" inputMode="decimal" value={formData.salario_declarado_imss ? formatCurrencyDisplay(formData.salario_declarado_imss) : ''} onChange={(e) => handleCurrencyChange('salario_declarado_imss', e.target.value)} placeholder={formData.salario_mensual ? formatCurrencyDisplay(formData.salario_mensual) : '$0.00'} aria-describedby="salario_declarado_imss_ayuda" />
                     <p id="salario_declarado_imss_ayuda" className="text-xs text-muted-foreground">Si lo dejas vacío, es igual al salario mensual. Se usa para repartir los pagos patronales.</p>
                   </div>
+                  {mostrarPropinas && (
                   <div className="space-y-2">
                     <Label htmlFor="propinas_promedio">Propinas Promedio</Label>
                     <Input className="admin-field rounded-lg" id="propinas_promedio" type="text" inputMode="decimal" value={formData.propinas_promedio ? formatCurrencyDisplay(formData.propinas_promedio) : ''} onChange={(e) => handleCurrencyChange('propinas_promedio', e.target.value)} placeholder="$0.00" disabled={isEdit} />
                   </div>
+                  )}
                 </div>
               </CardContent>
             </Card>

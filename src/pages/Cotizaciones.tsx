@@ -1,3 +1,4 @@
+import { useGiro } from '@/lib/empresa';
 import { PageHeader, AdminVisualContext } from '@/components/admin/PageHeader';
 import { useConfirm } from '@/hooks/useConfirm';
 import { useContext, useMemo, useState } from 'react';
@@ -57,6 +58,8 @@ const estadoClass: Record<string, string> = {
 };
 
 const Cotizaciones = () => {
+  const giro = useGiro();
+  const conPersonas = giro.cotizacion.conPersonas;
   const confirm = useConfirm();
   const navigate = useNavigate();
   const adminVisual = useContext(AdminVisualContext);
@@ -177,7 +180,7 @@ const Cotizaciones = () => {
 
   if (!adminVisual) return (
     <div className="space-y-6">
-      <PageHeader title={<><FileText className="h-6 w-6 text-primary" />Cotizaciones</>} description={<>Gestión de presupuestos para servicios y eventos</>} actions={<><div className="flex w-full flex-wrap gap-2 lg:w-auto">
+      <PageHeader title={<><FileText className="h-6 w-6 text-primary" />Cotizaciones</>} description={<>Presupuestos para tus clientes</>} actions={<><div className="flex w-full flex-wrap gap-2 lg:w-auto">
           <Button className="admin-touch rounded-lg" variant="outline" asChild><Link to="/cotizaciones/clientes" className="gap-2"><Users className="h-4 w-4" /> Clientes</Link></Button>
           <Button onClick={() => navigate('/cotizaciones/nueva')} className="gap-2 bg-primary hover:bg-primary admin-touch"><Plus className="h-4 w-4" /> Nueva cotización</Button>
         </div></>} />
@@ -207,7 +210,7 @@ const Cotizaciones = () => {
                 <TableRow>
                   <TableHead>Folio</TableHead>
                   <TableHead>Cliente</TableHead>
-                  <TableHead>Evento</TableHead>
+                  <TableHead>{conPersonas ? 'Evento' : 'Tipo'}</TableHead>
                   <TableHead>Fecha</TableHead>
                   <TableHead className="text-center">PAX</TableHead>
                   <TableHead className="text-right">Total</TableHead>
@@ -229,7 +232,7 @@ const Cotizaciones = () => {
                     </TableCell>
                     <TableCell>{r.tipo_evento || '—'}</TableCell>
                     <TableCell className="text-sm">{r.fecha_evento ? new Date(r.fecha_evento + 'T12:00:00').toLocaleDateString('es-MX') : '—'}</TableCell>
-                    <TableCell className="text-center">{isPedidoPorEncargo(r.tipo_evento) ? '—' : r.num_pax}</TableCell>
+                    <TableCell className="text-center">{isPedidoPorEncargo(r.tipo_evento) || !conPersonas ? '—' : r.num_pax}</TableCell>
                     <TableCell className="text-right font-mono">{formatMXN(Number(r.total))}</TableCell>
                     <TableCell><Badge variant="outline" className={estadoClass[r.estado]}>{r.estado}</Badge></TableCell>
                     <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
@@ -255,7 +258,7 @@ const Cotizaciones = () => {
 
   return (
     <div className="space-y-6">
-      <PageHeader title={<><FileText className="h-6 w-6 text-primary" />Cotizaciones</>} description={<>Gestión de presupuestos para servicios y eventos</>} actions={<><div className="grid w-full grid-cols-2 gap-2 lg:flex lg:w-auto">
+      <PageHeader title={<><FileText className="h-6 w-6 text-primary" />Cotizaciones</>} description={<>Presupuestos para tus clientes</>} actions={<><div className="grid w-full grid-cols-2 gap-2 lg:flex lg:w-auto">
           <Button className="admin-touch rounded-lg" variant="outline" asChild><Link to="/cotizaciones/clientes" className="gap-2"><Users className="h-4 w-4" /> Clientes</Link></Button>
           <Button onClick={() => navigate('/cotizaciones/nueva')} className="gap-2 admin-touch rounded-lg"><Plus className="h-4 w-4" /> Nueva cotización</Button>
         </div></>} />
@@ -282,7 +285,7 @@ const Cotizaciones = () => {
             <button type="button" onClick={() => setQuick(r)} className="flex min-h-16 w-full items-center gap-3 rounded-xl border border-border bg-card p-4 text-left shadow-elev-sm">
               <div className="min-w-0 flex-1">
                 <p className="truncate font-semibold">{cotizacionClienteNombre(r)}</p>
-                <p className="truncate text-xs text-muted-foreground"><span className="font-mono">{r.folio}</span> · {r.tipo_evento || 'Evento'} · {fecha(r.fecha_evento)}</p>
+                <p className="truncate text-xs text-muted-foreground"><span className="font-mono">{r.folio}</span> · {r.tipo_evento || (conPersonas ? 'Evento' : 'Cotización')} · {fecha(r.fecha_evento)}</p>
               </div>
               <div className="flex shrink-0 flex-col items-end gap-1">
                 <span className="font-semibold tabular-nums">{formatMXN(Number(r.total))}</span>
@@ -297,7 +300,7 @@ const Cotizaciones = () => {
             <thead className="border-b border-border"><tr>
               <SortHeader sort={sort} sortKey="folio" onSort={onSort}>Folio</SortHeader>
               <SortHeader sort={sort} sortKey="cliente" onSort={onSort}>Cliente</SortHeader>
-              <SortHeader sort={sort} sortKey="tipo_evento" onSort={onSort}>Evento</SortHeader>
+              <SortHeader sort={sort} sortKey="tipo_evento" onSort={onSort}>{conPersonas ? 'Evento' : 'Tipo'}</SortHeader>
               <SortHeader sort={sort} sortKey="fecha_evento" onSort={onSort}>Fecha</SortHeader>
               <SortHeader sort={sort} sortKey="pax" onSort={onSort} className="text-center">PAX</SortHeader>
               <SortHeader sort={sort} sortKey="total" onSort={onSort} className="text-right">Total</SortHeader>
@@ -310,7 +313,7 @@ const Cotizaciones = () => {
                 <td className="px-3 py-3"><div className="font-medium">{cotizacionClienteNombre(r)}</div><div className="text-xs text-muted-foreground">{cotizacionClienteDetalle(r)}</div></td>
                 <td className="px-3 py-3">{r.tipo_evento || '—'}</td>
                 <td className="px-3 py-3 tabular-nums">{fecha(r.fecha_evento)}</td>
-                <td className="px-3 py-3 text-center tabular-nums">{isPedidoPorEncargo(r.tipo_evento) ? '—' : r.num_pax}</td>
+                <td className="px-3 py-3 text-center tabular-nums">{isPedidoPorEncargo(r.tipo_evento) || !conPersonas ? '—' : r.num_pax}</td>
                 <td className="px-3 py-3 text-right font-medium tabular-nums">{formatMXN(Number(r.total))}</td>
                 <td className="px-3 py-3">{estadoChip(r.estado)}</td>
                 <td className="px-3 py-2 text-right" onClick={(e) => e.stopPropagation()}>
@@ -333,11 +336,11 @@ const Cotizaciones = () => {
           <QuickDetails items={[
             ['Estado', estadoChip(quick.estado)],
             [isPedidoPorEncargo(quick.tipo_evento) ? 'Celular' : 'Contacto', cotizacionClienteDetalle(quick) || '—'],
-            ['Evento', quick.tipo_evento || '—'],
-            [isPedidoPorEncargo(quick.tipo_evento) ? 'Fecha del pedido' : 'Fecha del evento', fecha(quick.fecha_evento)],
+            [conPersonas ? 'Evento' : 'Tipo', quick.tipo_evento || '—'],
+            [isPedidoPorEncargo(quick.tipo_evento) ? 'Fecha del pedido' : giro.cotizacion.etiquetaFecha, fecha(quick.fecha_evento)],
             ['Hora', formatHora12(quick.hora_evento)],
             ['Sucursal', quick.sucursal],
-            ['PAX', <span className="tabular-nums">{isPedidoPorEncargo(quick.tipo_evento) ? '—' : quick.num_pax}</span>],
+            ['PAX', <span className="tabular-nums">{isPedidoPorEncargo(quick.tipo_evento) || !conPersonas ? '—' : quick.num_pax}</span>],
             ['Total', <span className="font-semibold tabular-nums">{formatMXN(Number(quick.total))}</span>],
           ]} />
           <div className="mt-6 grid gap-2">

@@ -88,7 +88,9 @@ export const cotizacionClienteDetalle = (row: CotizacionConCliente): string => {
   return row.cotizacion_clientes?.contacto_nombre?.trim() || '';
 };
 
-export const cotizacionTitulo = (tipoEvento?: string | null, numPax?: number): string => {
+/** `conPersonas` = false en giros que cotizan pedidos y no eventos para N personas (src/lib/giro.ts). */
+export const cotizacionTitulo = (tipoEvento?: string | null, numPax?: number, conPersonas = true): string => {
+  if (!conPersonas) return `PRESUPUESTO — ${tipoEvento || 'Cotización'}`;
   const tipo = tipoEvento || 'Evento';
   return isPedidoPorEncargo(tipoEvento)
     ? `PRESUPUESTO — ${tipo}`

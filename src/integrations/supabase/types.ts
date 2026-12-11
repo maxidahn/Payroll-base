@@ -21,6 +21,8 @@ export type Database = {
           correo_contacto: string | null
           domicilio: string | null
           dominio_app: string | null
+          giro: string | null
+          giro_otro: string | null
           id: number
           logo_claro_path: string | null
           logo_oscuro_path: string | null
@@ -42,6 +44,8 @@ export type Database = {
           correo_contacto?: string | null
           domicilio?: string | null
           dominio_app?: string | null
+          giro?: string | null
+          giro_otro?: string | null
           id?: number
           logo_claro_path?: string | null
           logo_oscuro_path?: string | null
@@ -62,6 +66,8 @@ export type Database = {
           correo_contacto?: string | null
           domicilio?: string | null
           dominio_app?: string | null
+          giro?: string | null
+          giro_otro?: string | null
           id?: number
           logo_claro_path?: string | null
           logo_oscuro_path?: string | null
