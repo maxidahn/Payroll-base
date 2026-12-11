@@ -421,6 +421,20 @@
       "when": 1795020860425,
       "tag": "0059_cotizaciones_pedido_encargo_hora_contacto",
       "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1795020861425,
+      "tag": "0060_gastos_sucursal",
+      "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1795020862425,
+      "tag": "0061_gastos_sucursal_sin_acceso_anonimo",
+      "breakpoints": true
     }
   ]
 }

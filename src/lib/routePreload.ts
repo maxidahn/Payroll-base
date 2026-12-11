@@ -14,6 +14,7 @@ const loaders: Record<string, () => Promise<unknown>> = {
   '/kudos': () => import('@/pages/Kudos'),
   '/supply-orders': () => import('@/pages/SupplyOrders'),
   '/compras': () => import('@/pages/Purchases'),
+  '/gastos-sucursal': () => import('@/pages/BranchExpensesAdmin'),
   '/proveedores': () => import('@/pages/Providers'),
   '/cotizaciones': () => import('@/pages/Cotizaciones'),
   '/portal/feedback': () => import('@/pages/portal/PortalFeedback'),

@@ -207,6 +207,7 @@ const Layout = ({ children }: { children: React.ReactNode }) => {
       items: [
         { path: '/supply-orders', label: 'Insumos', icon: Package },
         { path: '/compras', label: 'Compras', icon: ShoppingCart },
+        ...(isAdmin ? [{ path: '/gastos-sucursal', label: 'Gastos de sucursal', icon: Wallet }] : []),
         { path: '/proveedores', label: 'Agenda Proveedores', icon: Contact },
       ],
     },

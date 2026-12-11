@@ -250,6 +250,66 @@ export type Database = {
           },
         ]
       }
+      branch_expenses: {
+        Row: {
+          comprobante_path: string
+          created_at: string
+          created_by: string | null
+          detalle: string | null
+          employee_id: string | null
+          fecha: string
+          id: string
+          metodo_pago: string
+          monto: number
+          proveedor: string
+          registrado_por_nombre: string | null
+          sucursal: string
+          ticket_caja_path: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          comprobante_path: string
+          created_at?: string
+          created_by?: string | null
+          detalle?: string | null
+          employee_id?: string | null
+          fecha: string
+          id?: string
+          metodo_pago: string
+          monto: number
+          proveedor: string
+          registrado_por_nombre?: string | null
+          sucursal: string
+          ticket_caja_path?: string | null
+          updated_at?: string
+        }
+        Update: {
+          comprobante_path?: string
+          created_at?: string
+          created_by?: string | null
+          detalle?: string | null
+          employee_id?: string | null
+          fecha?: string
+          id?: string
+          metodo_pago?: string
+          monto?: number
+          proveedor?: string
+          registrado_por_nombre?: string | null
+          sucursal?: string
+          ticket_caja_path?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "branch_expenses_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       calendar_event_completions: {
         Row: {
           completado_en: string
