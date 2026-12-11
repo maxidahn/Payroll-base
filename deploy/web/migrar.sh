@@ -4,6 +4,9 @@
 # y anota cada uno en instalacion.migraciones. Si un archivo falla, no se anota y el despliegue se detiene.
 set -euo pipefail
 
+# Los avisos de "no existe, se omite" no son errores: fuera del registro.
+export PGOPTIONS="${PGOPTIONS:-} -c client_min_messages=warning"
+
 : "${MIGRACION_DB_URL:?Falta MIGRACION_DB_URL (conexión del rol postgres a la base de la instalación)}"
 DIR="${MIGRACIONES_DIR:-/migraciones}"
 ESPERA="${MIGRACION_ESPERA_SEG:-600}"
