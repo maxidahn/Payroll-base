@@ -1,6 +1,6 @@
 import type jsPDF from 'jspdf';
 import { formatMXN } from './cotizacionUtils';
-import { contactoEmpresa, logoClaroUrl, nombreEmpresa } from '@/lib/empresa';
+import { logoClaroUrl, nombreEmpresa } from '@/lib/empresa';
 import { cotizacionSellos, cotizacionTitulo, formatHora12, isPedidoPorEncargo, type EstadoCotizacion } from './cotizacionEvento';
 
 export interface CotizacionPDFData {
@@ -237,8 +237,6 @@ export const generateCotizacionPDF = async (data: CotizacionPDFData): Promise<Bl
     '• Se requiere CSF para facturar el servicio.',
   ];
   cond.forEach((c, i) => doc.text(c, margin, condY + 5 + i * 4));
-  const contacto = contactoEmpresa();
-  if (contacto) doc.text(contacto, pageW / 2, condY + 5 + cond.length * 4 + 4, { align: 'center' });
 
   const sellos = cotizacionSellos(data.estado, data.tipo_evento);
   if (sellos.marcaAgua) drawDraftOverlay(doc, sellos.banner);

@@ -1,4 +1,4 @@
--- Ficha de la empresa: datos de contacto (teléfono y correo). Aparecen en la ficha y en las cotizaciones.
+-- Ficha de la empresa: datos de contacto de la empresa del cliente (teléfono y correo).
 ALTER TABLE public.empresa_config ADD COLUMN IF NOT EXISTS telefono text;
 ALTER TABLE public.empresa_config ADD COLUMN IF NOT EXISTS correo_contacto text;
 

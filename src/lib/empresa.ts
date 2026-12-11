@@ -68,10 +68,6 @@ export const urlApp = (e: Empresa = cache) => {
 export const sitioPublico = (e: Empresa = cache) =>
   (e.sitio_web?.trim() || e.dominio_app?.trim() || '').replace(/^https?:\/\//, '').replace(/\/+$/, '');
 
-/** Línea de contacto para documentos que recibe un cliente: teléfono · correo · sitio (solo lo que esté cargado). */
-export const contactoEmpresa = (e: Empresa = cache) =>
-  [e.telefono?.trim(), e.correo_contacto?.trim(), sitioPublico(e)].filter(Boolean).join(' · ');
-
 export const logoPublicUrl = (path: string | null | undefined): string | null =>
   path ? supabase.storage.from(EMPRESA_BUCKET).getPublicUrl(path).data.publicUrl : null;
 
