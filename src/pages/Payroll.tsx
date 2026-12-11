@@ -28,6 +28,7 @@ import { BonusExclusionDialog } from '@/components/BonusExclusionDialog';
 import { BulkPaymentDialog } from '@/components/BulkPaymentDialog';
 import { logoClaroUrl } from '@/lib/empresa';
 import { PayrollProgress, PaidMark } from '@/components/dashboard/PayrollMotion';
+import { AguinaldoCard } from '@/components/dashboard/AguinaldoCard';
 import { PayrollResponsiveCard } from '@/components/dashboard/PayrollResponsiveCard';
 import { paymentProgressCounts } from '@/lib/payrollPresentation';
 
@@ -861,10 +862,12 @@ const Payroll = () => {
     }
   };
 
-  const payAguinaldoOnly = async (aguinaldoAmount: number) => {
-    if (!selectedPayroll) return;
+  // `target` permite pagar desde la tarjeta de aguinaldos sin abrir la confirmación de la quincena.
+  const payAguinaldoOnly = async (aguinaldoAmount: number, target?: PayrollItem) => {
+    const payroll = target ?? selectedPayroll;
+    if (!payroll) return;
 
-    setProcessingPayment(selectedPayroll.id);
+    setProcessingPayment(payroll.id);
     try {
       const { data: { user }, error: userError } = await supabase.auth.getUser();
 
@@ -883,9 +886,9 @@ const Payroll = () => {
           aguinaldo_fecha_pago: new Date().toISOString().split('T')[0],
           aguinaldo_pagado_por: user.id,
           // Actualizar total restando el aguinaldo ya pagado
-          total_pagar: Number(selectedPayroll.total_pagar) - aguinaldoAmount
+          total_pagar: Number(payroll.total_pagar) - aguinaldoAmount
         })
-        .eq('id', selectedPayroll.id);
+        .eq('id', payroll.id);
 
       if (error) throw error;
 
@@ -1321,6 +1324,14 @@ const Payroll = () => {
             </div>
           </div>
         </section>
+      )}
+
+      {isAguinaldoQuincena(currentPeriod) && (
+        <AguinaldoCard
+          items={filteredPayrollItems}
+          processingId={processingPayment}
+          onPay={(item) => payAguinaldoOnly(Number(item.aguinaldo), item)}
+        />
       )}
 
       {viewMode === 'table' && filteredPayrollItems.length > 0 && (
