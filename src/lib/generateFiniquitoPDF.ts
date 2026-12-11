@@ -117,7 +117,7 @@ export const generateFiniquitoPDFHtml = (data: FiniquitoPDFData): string => {
 <html>
 <head>
   <meta charset="UTF-8">
-  <title>[Finiquito] ${nombreCompleto}</title>
+  <title>${nombreCompleto} (Finiquito)</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     @page { size: letter; margin: 15mm 20mm; }
