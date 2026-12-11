@@ -20,6 +20,8 @@ import type { CotizacionPDFData } from '@/lib/generateCotizacionPDF';
 import ClienteDialog from '@/components/cotizaciones/ClienteDialog';
 import ClienteSearchSelect from '@/components/cotizaciones/ClienteSearchSelect';
 import EnviarCotizacionDialog from '@/components/cotizaciones/EnviarCotizacionDialog';
+import Hora12Field from '@/components/cotizaciones/Hora12Field';
+import { PEDIDO_POR_ENCARGO, cotizacionTitulo, formatHora12, isPedidoPorEncargo, validarContactoCotizacion } from '@/lib/cotizacionEvento';
 import { DndContext, closestCenter, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy, useSortable, arrayMove } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
@@ -28,7 +30,7 @@ interface Item { key: string; nombre_producto: string; precio_unitario: number; 
 interface Cliente { id: string; empresa: string; contacto_nombre: string; contacto_email: string; contacto_telefono: string | null; }
 interface MenuItem { id: string; nombre: string; categoria: string; precio: number; sucursal?: string | null; }
 
-const TIPOS = ['Coffee Break', 'Desayuno', 'Comida', 'Merienda', 'Otro'];
+const TIPOS = ['Coffee Break', 'Desayuno', 'Comida', 'Merienda', PEDIDO_POR_ENCARGO, 'Otro'];
 const newKey = () => Math.random().toString(36).slice(2);
 
 const SortableRow = ({ item, idx, onChange, onRemove, multiDay, numDays }: { item: Item; idx: number; onChange: (it: Item) => void; onRemove: () => void; multiDay?: boolean; numDays?: number; }) => {
@@ -93,6 +95,9 @@ const CotizacionForm = () => {
   const [sucursal, setSucursal] = useState('');
   const [tipoEvento, setTipoEvento] = useState('');
   const [fechaEvento, setFechaEvento] = useState('');
+  const [horaEvento, setHoraEvento] = useState('');
+  const [clienteNombre, setClienteNombre] = useState('');
+  const [clienteTelefono, setClienteTelefono] = useState('');
   const [fechaEmision, setFechaEmision] = useState(new Date().toISOString().slice(0, 10));
   const [numPax, setNumPax] = useState(1);
   const [items, setItems] = useState<Item[]>([]);
@@ -119,6 +124,7 @@ const CotizacionForm = () => {
   const [saving, setSaving] = useState(false);
 
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
+  const pedidoEncargo = isPedidoPorEncargo(tipoEvento);
 
   useEffect(() => {
     const onClick = (e: MouseEvent) => {
@@ -152,6 +158,7 @@ const CotizacionForm = () => {
           const c: any = cot;
           setFolio(c.folio); setEstado(c.estado); setClienteId(c.cliente_id || '');
           setSucursal(c.sucursal); setTipoEvento(c.tipo_evento || ''); setFechaEvento(c.fecha_evento || '');
+          setHoraEvento(c.hora_evento || ''); setClienteNombre(c.cliente_nombre || ''); setClienteTelefono(c.cliente_telefono || '');
           setFechaEmision(c.fecha_emision); setNumPax(c.num_pax);
           setDescPct(Number(c.descuento_porcentaje)); setIvaPct(Number(c.iva_porcentaje));
           setCargoServ(Number(c.cargo_servicio));
@@ -202,7 +209,8 @@ const CotizacionForm = () => {
   };
 
   const validate = (): string | null => {
-    if (!clienteId) return 'Selecciona un cliente';
+    const errorContacto = validarContactoCotizacion({ tipoEvento, clienteId, clienteNombre, clienteTelefono });
+    if (errorContacto) return errorContacto;
     if (!sucursal) return 'Selecciona la sucursal';
     if (!tipoEvento) return 'Selecciona el tipo de evento';
     if (items.length === 0) return 'Agrega al menos 1 producto';
@@ -214,8 +222,11 @@ const CotizacionForm = () => {
     if (err) { toast.error(err); return null; }
     setSaving(true);
     const payload: any = {
-      cliente_id: clienteId, sucursal, tipo_evento: tipoEvento,
-      fecha_evento: fechaEvento || null, fecha_emision: fechaEmision, num_pax: numPax,
+      cliente_id: pedidoEncargo ? null : clienteId, sucursal, tipo_evento: tipoEvento,
+      fecha_evento: fechaEvento || null, hora_evento: horaEvento || null,
+      cliente_nombre: pedidoEncargo ? clienteNombre.trim() : null,
+      cliente_telefono: pedidoEncargo ? clienteTelefono.trim() : null,
+      fecha_emision: fechaEmision, num_pax: pedidoEncargo ? 1 : numPax,
       descuento_porcentaje: descPct, iva_porcentaje: ivaPct, cargo_servicio: cargoServ,
       subtotal: totales.subtotal, monto_descuento: totales.monto_descuento,
       monto_iva: totales.monto_iva, total: totales.total,
@@ -245,12 +256,14 @@ const CotizacionForm = () => {
   };
 
   const buildPDFData = (overrideEstado?: 'borrador' | 'enviada' | 'aceptada' | 'rechazada'): CotizacionPDFData | null => {
-    if (!cliente) return null;
+    if (!pedidoEncargo && !cliente) return null;
     return {
       folio: folio || 'BORRADOR', fecha_emision: fechaEmision, fecha_evento: fechaEvento || null,
-      num_pax: numPax, sucursal, tipo_evento: tipoEvento,
+      hora_evento: horaEvento || null, num_pax: numPax, sucursal, tipo_evento: tipoEvento,
       estado: overrideEstado ?? (estado as any),
-      cliente: { empresa: cliente.empresa, contacto_nombre: cliente.contacto_nombre, contacto_email: cliente.contacto_email, contacto_telefono: cliente.contacto_telefono },
+      cliente: pedidoEncargo
+        ? { empresa: clienteNombre.trim() || '—', contacto_nombre: clienteNombre.trim(), contacto_email: '', contacto_telefono: clienteTelefono.trim() }
+        : { empresa: cliente!.empresa, contacto_nombre: cliente!.contacto_nombre, contacto_email: cliente!.contacto_email, contacto_telefono: cliente!.contacto_telefono },
       items: sortedItems.map((it) => ({ nombre_producto: it.nombre_producto || 'Sin nombre', precio_unitario: it.precio_unitario, cantidad: it.cantidad, dia: multiDay ? it.dia ?? 1 : null })),
       subtotal: totales.subtotal, descuento_porcentaje: descPct, monto_descuento: totales.monto_descuento,
       iva_porcentaje: ivaPct, monto_iva: totales.monto_iva, cargo_servicio: cargoServ, total: totales.total,
@@ -320,8 +333,11 @@ const CotizacionForm = () => {
   const handleDuplicate = async () => {
     const { data: { user } } = await supabase.auth.getUser();
     const payload: any = {
-      cliente_id: clienteId, sucursal, tipo_evento: tipoEvento,
-      fecha_evento: fechaEvento || null, fecha_emision: new Date().toISOString().slice(0, 10), num_pax: numPax,
+      cliente_id: pedidoEncargo ? null : clienteId, sucursal, tipo_evento: tipoEvento,
+      fecha_evento: fechaEvento || null, hora_evento: horaEvento || null,
+      cliente_nombre: pedidoEncargo ? clienteNombre.trim() : null,
+      cliente_telefono: pedidoEncargo ? clienteTelefono.trim() : null,
+      fecha_emision: new Date().toISOString().slice(0, 10), num_pax: pedidoEncargo ? 1 : numPax,
       descuento_porcentaje: descPct, iva_porcentaje: ivaPct, cargo_servicio: cargoServ,
       subtotal: totales.subtotal, monto_descuento: totales.monto_descuento,
       monto_iva: totales.monto_iva, total: totales.total,
@@ -352,44 +368,58 @@ const CotizacionForm = () => {
 
       <Card className="rounded-xl shadow-elev-sm">
         <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle className="text-base">Datos del evento</CardTitle>
+          <CardTitle className="text-base">{pedidoEncargo ? 'Datos del pedido' : 'Datos del evento'}</CardTitle>
           {locked && <span className="text-xs text-muted-foreground flex items-center gap-1"><Lock className="h-3 w-3" /> Bloqueado: cotización ya enviada</span>}
         </CardHeader>
-        <CardContent className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <CardContent className={`grid grid-cols-1 md:grid-cols-2 ${pedidoEncargo ? 'lg:grid-cols-4' : 'lg:grid-cols-4 xl:grid-cols-5'} gap-4`}>
           <div><Label>Sucursal *</Label>
             <Select value={sucursal} onValueChange={setSucursal} disabled={locked}>
               <SelectTrigger className="admin-field rounded-lg"><SelectValue placeholder="Seleccionar..." /></SelectTrigger>
               <SelectContent className="rounded-xl shadow-elev-lg">{sucursales.map((s) => <SelectItem key={s.nombre} value={s.nombre}>{s.nombre}</SelectItem>)}</SelectContent>
             </Select>
           </div>
-          <div><Label>Tipo de evento *</Label>
+          <div><Label htmlFor="tipo-evento">Tipo de evento *</Label>
             <Select value={tipoEvento} onValueChange={setTipoEvento} disabled={locked}>
-              <SelectTrigger className="admin-field rounded-lg"><SelectValue placeholder="Seleccionar..." /></SelectTrigger>
+              <SelectTrigger id="tipo-evento" className="admin-field rounded-lg"><SelectValue placeholder="Seleccionar..." /></SelectTrigger>
               <SelectContent className="rounded-xl shadow-elev-lg">{TIPOS.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent>
             </Select>
           </div>
-          <div><Label>Fecha del evento</Label><Input className="admin-field rounded-lg" type="date" value={fechaEvento} onChange={(e) => setFechaEvento(e.target.value)} disabled={locked} /></div>
-          <div><Label>N° de personas *</Label><Input className="admin-field rounded-lg" type="number" min={1} value={numPax === 0 ? '' : numPax} onChange={(e) => { const v = e.target.value; setNumPax(v === '' ? 0 : parseInt(v) || 0); }} onBlur={() => { if (!numPax || numPax < 1) setNumPax(1); }} disabled={locked} /></div>
+          <div><Label>{pedidoEncargo ? 'Fecha del pedido' : 'Fecha del evento'}</Label><Input className="admin-field rounded-lg" type="date" value={fechaEvento} onChange={(e) => setFechaEvento(e.target.value)} disabled={locked} /></div>
+          <div><Label>Hora</Label><Hora12Field value={horaEvento} onChange={setHoraEvento} disabled={locked} /></div>
+          {!pedidoEncargo && <div><Label>N° de personas *</Label><Input className="admin-field rounded-lg" type="number" min={1} value={numPax === 0 ? '' : numPax} onChange={(e) => { const v = e.target.value; setNumPax(v === '' ? 0 : parseInt(v) || 0); }} onBlur={() => { if (!numPax || numPax < 1) setNumPax(1); }} disabled={locked} /></div>}
         </CardContent>
       </Card>
 
       <Card className="rounded-xl shadow-elev-sm">
         <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle className="text-base">Cliente</CardTitle>
+          <CardTitle className="text-base">{pedidoEncargo ? 'Persona que solicita' : 'Cliente'}</CardTitle>
           {locked && <span className="text-xs text-muted-foreground flex items-center gap-1"><Lock className="h-3 w-3" /> Bloqueado</span>}
         </CardHeader>
-        <CardContent className={adminVisual ? "flex flex-col gap-2 sm:flex-row sm:items-end" : "flex gap-2 items-end"}>
-          <div className="flex-1">
-            <Label>Cliente *</Label>
-            <ClienteSearchSelect
-              clientes={clientes}
-              value={clienteId}
-              onChange={setClienteId}
-              disabled={locked}
-            />
-          </div>
-          <Button variant="outline" onClick={() => setOpenClienteDialog(true)} className="gap-2 admin-touch" disabled={locked}><Plus className="h-4 w-4" /> Nuevo cliente</Button>
-        </CardContent>
+        {pedidoEncargo ? (
+          <CardContent className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div>
+              <Label htmlFor="pedido-nombre">Nombre de la persona *</Label>
+              <Input id="pedido-nombre" className="admin-field rounded-lg" autoComplete="name" maxLength={120} value={clienteNombre} onChange={(e) => setClienteNombre(e.target.value)} disabled={locked} placeholder="Nombre y apellido" />
+            </div>
+            <div>
+              <Label htmlFor="pedido-celular">Número de celular *</Label>
+              <Input id="pedido-celular" className="admin-field rounded-lg" type="tel" inputMode="tel" autoComplete="tel" maxLength={25} value={clienteTelefono} onChange={(e) => setClienteTelefono(e.target.value)} disabled={locked} placeholder="55 1234 5678" />
+            </div>
+          </CardContent>
+        ) : (
+          <CardContent className={adminVisual ? "flex flex-col gap-2 sm:flex-row sm:items-end" : "flex gap-2 items-end"}>
+            <div className="flex-1">
+              <Label>Cliente *</Label>
+              <ClienteSearchSelect
+                clientes={clientes}
+                value={clienteId}
+                onChange={setClienteId}
+                disabled={locked}
+              />
+            </div>
+            <Button variant="outline" onClick={() => setOpenClienteDialog(true)} className="gap-2 admin-touch" disabled={locked}><Plus className="h-4 w-4" /> Nuevo cliente</Button>
+          </CardContent>
+        )}
       </Card>
 
 
@@ -562,9 +592,9 @@ const CotizacionForm = () => {
             </div>
             <div className="grid grid-cols-2 gap-2 lg:flex">
               {locked && <Button variant="outline" onClick={handleDuplicate} className="h-11 gap-2 rounded-lg"><Copy className="h-4 w-4" /> Copiar</Button>}
-              {savedId && <Button variant="outline" onClick={handlePreview} disabled={saving || previewing} className="h-11 gap-2 rounded-lg"><Eye className="h-4 w-4" /> {previewing ? 'Generando...' : isDraft ? 'Vista previa (borrador)' : 'Vista previa PDF'}</Button>}
+              {savedId && <Button variant="outline" onClick={handlePreview} disabled={saving || previewing} className="h-11 gap-2 rounded-lg"><Eye className="h-4 w-4" /> {previewing ? 'Generando...' : pedidoEncargo ? 'Vista previa' : isDraft ? 'Vista previa (borrador)' : 'Vista previa PDF'}</Button>}
               <Button variant={locked ? 'default' : 'outline'} onClick={handleSaveDraft} disabled={saving} className="h-11 gap-2 rounded-lg"><Save className="h-4 w-4" /> {locked ? 'Guardar productos' : 'Guardar cotización'}</Button>
-              {!locked && <Button onClick={handleSendEmail} disabled={saving} className="col-span-2 h-11 gap-2 rounded-lg lg:col-span-1"><Send className="h-4 w-4" /> Guardar y enviar</Button>}
+              {!locked && !pedidoEncargo && <Button onClick={handleSendEmail} disabled={saving} className="col-span-2 h-11 gap-2 rounded-lg lg:col-span-1"><Send className="h-4 w-4" /> Guardar y enviar</Button>}
             </div>
           </div>
         </div>
@@ -574,8 +604,8 @@ const CotizacionForm = () => {
           <Button variant="outline" onClick={handleDuplicate} className="gap-2 admin-touch"><Copy className="h-4 w-4" /> Copiar cotización</Button>
         )}
         <Button variant="outline" onClick={handleSaveDraft} disabled={saving} className="gap-2 admin-touch"><Save className="h-4 w-4" /> {locked ? 'Guardar productos' : 'Guardar cotización'}</Button>
-        {savedId && <Button variant="outline" onClick={handlePreview} disabled={saving || previewing} className="gap-2 admin-touch"><Eye className="h-4 w-4" /> {previewing ? 'Generando...' : isDraft ? 'Vista previa (borrador)' : 'Vista previa PDF'}</Button>}
-        {!locked && (
+        {savedId && <Button variant="outline" onClick={handlePreview} disabled={saving || previewing} className="gap-2 admin-touch"><Eye className="h-4 w-4" /> {previewing ? 'Generando...' : pedidoEncargo ? 'Vista previa' : isDraft ? 'Vista previa (borrador)' : 'Vista previa PDF'}</Button>}
+        {!locked && !pedidoEncargo && (
           <Button onClick={handleSendEmail} disabled={saving} className="gap-2 bg-primary hover:bg-primary admin-touch"><Send className="h-4 w-4" /> Guardar y enviar</Button>
         )}
       </div>
@@ -613,7 +643,7 @@ const CotizacionForm = () => {
                     <div className="flex items-start justify-between gap-6">
                       <div>
                         <div className="text-xs uppercase tracking-wide text-muted-foreground">{nombreEmpresa()}</div>
-                        <h2 className="mt-3 text-xl font-bold">PRESUPUESTO SERVICIO — {pdfData.tipo_evento || 'Evento'} {pdfData.num_pax} PAX</h2>
+                        <h2 className="mt-3 text-xl font-bold">{cotizacionTitulo(pdfData.tipo_evento, pdfData.num_pax)}</h2>
                       </div>
                       <div className="text-right text-sm text-muted-foreground whitespace-nowrap">
                         <div>Folio: <span className="font-mono text-foreground">{pdfData.folio}</span></div>
@@ -622,10 +652,15 @@ const CotizacionForm = () => {
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
                       <div><span className="text-muted-foreground">Cliente:</span> <strong>{pdfData.cliente.empresa}</strong></div>
-                      <div><span className="text-muted-foreground">Contacto:</span> {pdfData.cliente.contacto_nombre}</div>
-                      <div><span className="text-muted-foreground">Email:</span> {pdfData.cliente.contacto_email}</div>
+                      {pedidoEncargo ? (
+                        <div><span className="text-muted-foreground">Celular:</span> {pdfData.cliente.contacto_telefono || '—'}</div>
+                      ) : <>
+                        <div><span className="text-muted-foreground">Contacto:</span> {pdfData.cliente.contacto_nombre}</div>
+                        <div><span className="text-muted-foreground">Email:</span> {pdfData.cliente.contacto_email}</div>
+                      </>}
                       <div><span className="text-muted-foreground">Sucursal:</span> {pdfData.sucursal}</div>
-                      {pdfData.fecha_evento && <div><span className="text-muted-foreground">Fecha del evento:</span> {new Date(pdfData.fecha_evento + 'T12:00:00').toLocaleDateString('es-MX')}</div>}
+                      {pdfData.fecha_evento && <div><span className="text-muted-foreground">{pedidoEncargo ? 'Fecha del pedido' : 'Fecha del evento'}:</span> {new Date(pdfData.fecha_evento + 'T12:00:00').toLocaleDateString('es-MX')}</div>}
+                      {pdfData.hora_evento && <div><span className="text-muted-foreground">Hora:</span> {formatHora12(pdfData.hora_evento)}</div>}
                     </div>
                     <p className="text-sm text-muted-foreground">El motivo del presente es hacerle llegar la cotización solicitada a {nombreEmpresa()}, donde podrá encontrar el detalle del servicio solicitado.</p>
                     <div className="rounded-lg border overflow-hidden">
@@ -666,7 +701,7 @@ const CotizacionForm = () => {
           </div>
         </DialogContent>
       </Dialog>
-      {pdfDataParaEnvio && savedId && <EnviarCotizacionDialog open={openSendDialog} onOpenChange={setOpenSendDialog} cotizacionId={savedId} pdfData={pdfDataParaEnvio} onSent={() => navigate('/cotizaciones')} />}
+      {!pedidoEncargo && pdfDataParaEnvio && savedId && <EnviarCotizacionDialog open={openSendDialog} onOpenChange={setOpenSendDialog} cotizacionId={savedId} pdfData={pdfDataParaEnvio} onSent={() => navigate('/cotizaciones')} />}
     </div>
   );
 };

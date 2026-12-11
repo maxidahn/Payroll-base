@@ -9,6 +9,7 @@ import { Paperclip, Send } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import type { CotizacionPDFData } from '@/lib/generateCotizacionPDF';
+import { cotizacionTitulo } from '@/lib/cotizacionEvento';
 // generateCotizacionPDF y blobToBase64 se importan dinámicamente al enviar (jspdf es pesado)
 
 interface Props {
@@ -28,7 +29,7 @@ const EnviarCotizacionDialog = ({ open, onOpenChange, cotizacionId, pdfData, onS
   useEffect(() => {
     if (open) {
       setTo(pdfData.cliente.contacto_email);
-      setSubject(`Cotización ${nombreEmpresa()} — ${pdfData.tipo_evento || 'Evento'} ${pdfData.num_pax} PAX`);
+      setSubject(`Cotización ${nombreEmpresa()} — ${cotizacionTitulo(pdfData.tipo_evento, pdfData.num_pax).replace('PRESUPUESTO SERVICIO — ', '').replace('PRESUPUESTO — ', '')}`);
       setBody(`Hola ${pdfData.cliente.contacto_nombre},\n\nTe compartimos la cotización solicitada para el servicio de alimentos. Estamos disponibles para resolver cualquier consulta.\n\n¡Gracias por confiar en ${nombreEmpresa()}!`);
     }
   }, [open, pdfData]);

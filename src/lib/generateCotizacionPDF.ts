@@ -1,11 +1,13 @@
 import type jsPDF from 'jspdf';
 import { formatMXN } from './cotizacionUtils';
 import { logoClaroUrl, nombreEmpresa } from '@/lib/empresa';
+import { cotizacionTitulo, formatHora12, isPedidoPorEncargo } from './cotizacionEvento';
 
 export interface CotizacionPDFData {
   folio: string;
   fecha_emision: string; // ISO yyyy-mm-dd
   fecha_evento?: string | null;
+  hora_evento?: string | null;
   num_pax: number;
   sucursal: string;
   tipo_evento?: string | null;
@@ -102,7 +104,7 @@ export const generateCotizacionPDF = async (data: CotizacionPDFData): Promise<Bl
   doc.setTextColor(30);
   doc.setFontSize(14);
   doc.setFont('helvetica', 'bold');
-  const titulo = `PRESUPUESTO SERVICIO — ${data.tipo_evento || 'Evento'} ${data.num_pax} PAX`;
+  const titulo = cotizacionTitulo(data.tipo_evento, data.num_pax);
   doc.text(titulo, margin, 38);
 
   // Datos contacto
@@ -110,10 +112,16 @@ export const generateCotizacionPDF = async (data: CotizacionPDFData): Promise<Bl
   doc.setFontSize(10);
   doc.setTextColor(60);
   let y = 46;
+  const pedidoEncargo = isPedidoPorEncargo(data.tipo_evento);
   doc.text(`Cliente: ${data.cliente.empresa}`, margin, y); y += 5;
-  doc.text(`Contacto: ${data.cliente.contacto_nombre}`, margin, y); y += 5;
-  doc.text(`Email: ${data.cliente.contacto_email}`, margin, y); y += 5;
-  if (data.fecha_evento) { doc.text(`Fecha del evento: ${formatFecha(data.fecha_evento)}`, margin, y); y += 5; }
+  if (pedidoEncargo) {
+    doc.text(`Celular: ${data.cliente.contacto_telefono || '—'}`, margin, y); y += 5;
+  } else {
+    doc.text(`Contacto: ${data.cliente.contacto_nombre}`, margin, y); y += 5;
+    doc.text(`Email: ${data.cliente.contacto_email}`, margin, y); y += 5;
+  }
+  if (data.fecha_evento) { doc.text(`${pedidoEncargo ? 'Fecha del pedido' : 'Fecha del evento'}: ${formatFecha(data.fecha_evento)}`, margin, y); y += 5; }
+  if (data.hora_evento) { doc.text(`Hora: ${formatHora12(data.hora_evento)}`, margin, y); y += 5; }
   doc.text(`Sucursal: ${data.sucursal}`, margin, y); y += 7;
 
   // Intro

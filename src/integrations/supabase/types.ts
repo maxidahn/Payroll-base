@@ -1307,6 +1307,8 @@ export type Database = {
         Row: {
           cargo_servicio: number
           cliente_id: string | null
+          cliente_nombre: string | null
+          cliente_telefono: string | null
           created_at: string
           created_by: string | null
           descuento_porcentaje: number
@@ -1314,6 +1316,7 @@ export type Database = {
           fecha_emision: string
           fecha_evento: string | null
           folio: string
+          hora_evento: string | null
           id: string
           iva_porcentaje: number
           monto_descuento: number
@@ -1331,6 +1334,8 @@ export type Database = {
         Insert: {
           cargo_servicio?: number
           cliente_id?: string | null
+          cliente_nombre?: string | null
+          cliente_telefono?: string | null
           created_at?: string
           created_by?: string | null
           descuento_porcentaje?: number
@@ -1338,6 +1343,7 @@ export type Database = {
           fecha_emision?: string
           fecha_evento?: string | null
           folio: string
+          hora_evento?: string | null
           id?: string
           iva_porcentaje?: number
           monto_descuento?: number
@@ -1354,6 +1360,8 @@ export type Database = {
         Update: {
           cargo_servicio?: number
           cliente_id?: string | null
+          cliente_nombre?: string | null
+          cliente_telefono?: string | null
           created_at?: string
           created_by?: string | null
           descuento_porcentaje?: number
@@ -1361,6 +1369,7 @@ export type Database = {
           fecha_emision?: string
           fecha_evento?: string | null
           folio?: string
+          hora_evento?: string | null
           id?: string
           iva_porcentaje?: number
           monto_descuento?: number
