@@ -1,5 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.81.1';
-import { annualAguinaldo, pendingAguinaldo } from '../_shared/aguinaldo.ts';
+import { annualAguinaldo, isAguinaldoPeriod, pendingAguinaldo } from '../_shared/aguinaldo.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -260,7 +260,7 @@ Deno.serve(async (req) => {
       });
 
       const esUltimaQuincena = quincena === 2;
-      const esSegundaQuincenaDiciembre = monthNum === 12 && quincena === 2;
+      const esQuincenaAguinaldo = isAguinaldoPeriod(period);
 
       // Obtener ajustes salariales APROBADOS vigentes para este período
       // Solo considerar ajustes cuya fecha de aplicación sea <= fecha de inicio del período
@@ -374,9 +374,9 @@ Deno.serve(async (req) => {
         const compensacionesExtras = compensacionesPorEmpleado[emp.id] || 0;
         const totalBonos = bonosBase + bonosNovedades + compensacionesExtras;
 
-        // Calcular aguinaldo solo en la segunda quincena de diciembre
+        // El aguinaldo va en la primera quincena de diciembre (desde 2026)
         let aguinaldo = 0;
-        if (esSegundaQuincenaDiciembre) {
+        if (esQuincenaAguinaldo) {
           aguinaldo = annualAguinaldo(salarioMensual, emp.fecha_ingreso, yearNum, emp.fecha_fin_contrato);
         }
 
@@ -490,6 +490,14 @@ Deno.serve(async (req) => {
         const [, , q] = periodo.split('-');
         const quincena = parseInt(q.replace('Q', ''));
         const esQ2 = quincena === 2;
+        const esQuincenaAguinaldo = isAguinaldoPeriod(periodo);
+        // Si el aguinaldo del año ya quedó en la otra quincena de diciembre (pagada o por separado), no se repite aquí.
+        const aguinaldoEnOtraQuincena = new Set<string>();
+        if (esQuincenaAguinaldo) {
+          const otra = `${periodo.slice(0, 8)}Q${esQ2 ? 1 : 2}`;
+          const { data: otros } = await supabase.from('payroll').select('employee_id').eq('periodo', otra).gt('aguinaldo', 0);
+          (otros || []).forEach((o: any) => aguinaldoEnOtraQuincena.add(o.employee_id));
+        }
 
         // Fetch ALL novedades + absences for this period
         const [advRes, dedRes, bonRes, absRes] = await Promise.all([
@@ -618,7 +626,7 @@ Deno.serve(async (req) => {
           // bonos stores FULL unadjusted amount (for display)
           const totalBonos = bonosBaseFull + bonosNovedades + compensaciones;
           // total_pagar uses adjusted bonuses (with exclusions applied)
-          const aguinaldo = pMonth === 12 && esQ2 && !payroll.aguinaldo_pagado
+          const aguinaldo = esQuincenaAguinaldo && !payroll.aguinaldo_pagado && !aguinaldoEnOtraQuincena.has(payroll.employee_id)
             ? annualAguinaldo(emp.salario_mensual, emp.fecha_ingreso, pYear, emp.fecha_fin_contrato)
             : Number(payroll.aguinaldo || 0);
           const totalPagar = salarioQuincenal + bonosBaseAdjusted + bonosNovedades + compensaciones - descuentos - adelantos
