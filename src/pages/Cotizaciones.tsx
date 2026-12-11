@@ -37,7 +37,7 @@ interface CotRow {
   cliente_nombre: string | null;
   cliente_telefono: string | null;
   total: number;
-  estado: 'borrador' | 'enviada' | 'aceptada' | 'rechazada';
+  estado: 'borrador' | 'enviada' | 'aceptada' | 'rechazada' | 'cerrada';
   cotizacion_clientes: { empresa: string; contacto_nombre: string } | null;
 }
 
@@ -53,6 +53,7 @@ const estadoClass: Record<string, string> = {
   enviada: 'bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/30',
   aceptada: 'bg-primary/15 text-primary dark:text-primary border-primary/30',
   rechazada: 'bg-destructive/15 text-destructive border-destructive/30',
+  cerrada: 'bg-stone-500/15 text-stone-700 dark:text-stone-300 border-stone-500/30',
 };
 
 const Cotizaciones = () => {
@@ -191,6 +192,7 @@ const Cotizaciones = () => {
                 <TabsTrigger className="admin-touch rounded-lg" value="enviada">Enviadas</TabsTrigger>
                 <TabsTrigger className="admin-touch rounded-lg" value="aceptada">Aceptadas</TabsTrigger>
                 <TabsTrigger className="admin-touch rounded-lg" value="rechazada">Rechazadas</TabsTrigger>
+                <TabsTrigger className="admin-touch rounded-lg" value="cerrada">Cerradas</TabsTrigger>
               </TabsList>
             </Tabs>
             <div className="relative sm:w-72">
@@ -269,6 +271,7 @@ const Cotizaciones = () => {
           { value: 'enviada', label: 'Enviadas', count: counts.enviada ?? 0 },
           { value: 'aceptada', label: 'Aceptadas', count: counts.aceptada ?? 0 },
           { value: 'rechazada', label: 'Rechazadas', count: counts.rechazada ?? 0 },
+          { value: 'cerrada', label: 'Cerradas', count: counts.cerrada ?? 0 },
         ]} />
       </div>
 

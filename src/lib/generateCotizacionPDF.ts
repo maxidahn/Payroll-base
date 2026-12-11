@@ -1,7 +1,7 @@
 import type jsPDF from 'jspdf';
 import { formatMXN } from './cotizacionUtils';
 import { logoClaroUrl, nombreEmpresa } from '@/lib/empresa';
-import { cotizacionTitulo, formatHora12, isPedidoPorEncargo } from './cotizacionEvento';
+import { cotizacionSellos, cotizacionTitulo, formatHora12, isPedidoPorEncargo, type EstadoCotizacion } from './cotizacionEvento';
 
 export interface CotizacionPDFData {
   folio: string;
@@ -11,7 +11,7 @@ export interface CotizacionPDFData {
   num_pax: number;
   sucursal: string;
   tipo_evento?: string | null;
-  estado?: 'borrador' | 'enviada' | 'aceptada' | 'rechazada';
+  estado?: EstadoCotizacion;
   cliente: {
     empresa: string;
     contacto_nombre: string;
@@ -34,19 +34,21 @@ export interface CotizacionPDFData {
   notas_cliente?: string | null;
 }
 
-const drawDraftOverlay = (doc: jsPDF) => {
+const drawDraftOverlay = (doc: jsPDF, banner: boolean) => {
   const pageW = doc.internal.pageSize.getWidth();
   const pageH = doc.internal.pageSize.getHeight();
   const total = doc.getNumberOfPages();
   for (let i = 1; i <= total; i++) {
     doc.setPage(i);
     // Banda informativa bajo el encabezado
-    doc.setFillColor(254, 243, 199); // amber-100
-    doc.rect(0, 0, pageW, 8, 'F');
-    doc.setTextColor(146, 64, 14); // amber-800
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(8);
-    doc.text('DOCUMENTO PROVISIONAL — PENDIENTE DE ENVÍO AL CLIENTE', pageW / 2, 5.5, { align: 'center' });
+    if (banner) {
+      doc.setFillColor(254, 243, 199); // amber-100
+      doc.rect(0, 0, pageW, 8, 'F');
+      doc.setTextColor(146, 64, 14); // amber-800
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(8);
+      doc.text('DOCUMENTO PROVISIONAL — PENDIENTE DE ENVÍO AL CLIENTE', pageW / 2, 5.5, { align: 'center' });
+    }
     // Marca de agua diagonal
     doc.setTextColor(215, 215, 215);
     doc.setFont('helvetica', 'bold');
@@ -236,8 +238,8 @@ export const generateCotizacionPDF = async (data: CotizacionPDFData): Promise<Bl
   ];
   cond.forEach((c, i) => doc.text(c, margin, condY + 5 + i * 4));
 
-  const isDraft = !data.estado || (data.estado !== 'enviada' && data.estado !== 'aceptada');
-  if (isDraft) drawDraftOverlay(doc);
+  const sellos = cotizacionSellos(data.estado, data.tipo_evento);
+  if (sellos.marcaAgua) drawDraftOverlay(doc, sellos.banner);
 
   return doc.output('blob');
 };

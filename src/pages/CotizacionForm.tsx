@@ -13,6 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Plus, Trash2, ArrowLeft, Save, Eye, Send, Search, GripVertical, Copy, Lock, Download } from 'lucide-react';
+import { useConfirm } from '@/hooks/useConfirm';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { formatMXN, calcularTotales, type TipoDescuentoCotizacion } from '@/lib/cotizacionUtils';
@@ -22,7 +23,7 @@ import ClienteDialog from '@/components/cotizaciones/ClienteDialog';
 import ClienteSearchSelect from '@/components/cotizaciones/ClienteSearchSelect';
 import EnviarCotizacionDialog from '@/components/cotizaciones/EnviarCotizacionDialog';
 import Hora12Field from '@/components/cotizaciones/Hora12Field';
-import { PEDIDO_POR_ENCARGO, cotizacionTitulo, formatHora12, isPedidoPorEncargo, validarContactoCotizacion } from '@/lib/cotizacionEvento';
+import { PEDIDO_POR_ENCARGO, cotizacionCerrada, cotizacionSellos, cotizacionTitulo, formatHora12, isPedidoPorEncargo, validarContactoCotizacion } from '@/lib/cotizacionEvento';
 import { DndContext, closestCenter, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy, useSortable, arrayMove } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
@@ -80,6 +81,7 @@ const ItemCard = ({ item, idx, onChange, onRemove, multiDay, numDays }: { item: 
 const CotizacionForm = () => {
   const { id } = useParams();
   const navigate = useNavigate();
+  const confirm = useConfirm();
   const isEdit = !!id;
   const adminVisual = useContext(AdminVisualContext);
   const desktop = useIsDesktop();
@@ -91,7 +93,7 @@ const CotizacionForm = () => {
   const [loaded, setLoaded] = useState(false);
 
   const [folio, setFolio] = useState('');
-  const [estado, setEstado] = useState<'borrador' | 'enviada' | 'aceptada' | 'rechazada'>('borrador');
+  const [estado, setEstado] = useState<'borrador' | 'enviada' | 'aceptada' | 'rechazada' | 'cerrada'>('borrador');
   const [clienteId, setClienteId] = useState('');
   const [sucursal, setSucursal] = useState('');
   const [tipoEvento, setTipoEvento] = useState('');
@@ -266,7 +268,7 @@ const CotizacionForm = () => {
     return cotId;
   };
 
-  const buildPDFData = (overrideEstado?: 'borrador' | 'enviada' | 'aceptada' | 'rechazada'): CotizacionPDFData | null => {
+  const buildPDFData = (overrideEstado?: 'borrador' | 'enviada' | 'aceptada' | 'rechazada' | 'cerrada'): CotizacionPDFData | null => {
     if (!pedidoEncargo && !cliente) return null;
     return {
       folio: folio || 'BORRADOR', fecha_emision: fechaEmision, fecha_evento: fechaEvento || null,
@@ -328,6 +330,7 @@ const CotizacionForm = () => {
   };
 
   const handleSaveDraft = async () => {
+    if (cerrada) return;
     const newId = await persist(estado !== 'borrador' ? undefined : 'borrador');
     if (newId) { toast.success(estado !== 'borrador' ? 'Productos actualizados' : 'Cotización guardada'); if (!id) navigate(`/cotizaciones/${newId}`); }
   };
@@ -340,6 +343,21 @@ const CotizacionForm = () => {
   };
 
   const locked = isEdit && estado !== 'borrador';
+  const cerrada = cotizacionCerrada(estado);
+
+  const handleClose = async () => {
+    if (!await confirm('Al cerrarla ya no se podrá editar ni cambiar sus productos, y el PDF saldrá sin la marca de borrador. Esta acción no se puede deshacer.', { title: '¿Cerrar cotización?', confirmLabel: 'Cerrar Cotización' })) return;
+    // Primero se guardan los cambios en pantalla; una vez cerrada el servidor rechaza cualquier edición.
+    const cotId = await persist();
+    if (!cotId) return;
+    setSaving(true);
+    const { error } = await supabase.from('cotizaciones').update({ estado: 'cerrada' }).eq('id', cotId);
+    setSaving(false);
+    if (error) { toast.error('No se pudo cerrar la cotización'); return; }
+    setEstado('cerrada');
+    toast.success('Cotización cerrada');
+    if (!id) navigate(`/cotizaciones/${cotId}`, { replace: true });
+  };
 
   const handleDuplicate = async () => {
     const { data: { user } } = await supabase.auth.getUser();
@@ -372,15 +390,17 @@ const CotizacionForm = () => {
   const pdfData = buildPDFData();
   const pdfDataParaEnvio = buildPDFData('enviada');
   const isDraft = estado === 'borrador';
+  const sellos = cotizacionSellos(estado, tipoEvento);
 
   return (
     <div className="space-y-6 pb-52 lg:pb-28">
       <PageHeader title={<>{isEdit ? `Cotización ${folio}` : 'Nueva cotización'}</>} description={<>Estado:{' '}<span className="font-medium">{estado}</span></>} leading={<><Button variant="ghost" size="icon" className="h-11 w-11" aria-label="Volver a cotizaciones" onClick={() => navigate('/cotizaciones')}><ArrowLeft className="h-4 w-4" /></Button></>} />
 
+      <fieldset disabled={cerrada} className="m-0 min-w-0 space-y-6 border-0 p-0">
       <Card className="rounded-xl shadow-elev-sm">
         <CardHeader className="flex flex-row items-center justify-between">
           <CardTitle className="text-base">{pedidoEncargo ? 'Datos del pedido' : 'Datos del evento'}</CardTitle>
-          {locked && <span className="text-xs text-muted-foreground flex items-center gap-1"><Lock className="h-3 w-3" /> Bloqueado: cotización ya enviada</span>}
+          {locked && <span className="text-xs text-muted-foreground flex items-center gap-1"><Lock className="h-3 w-3" /> {cerrada ? 'Bloqueado: cotización cerrada' : 'Bloqueado: cotización ya enviada'}</span>}
         </CardHeader>
         <CardContent className={`grid grid-cols-1 md:grid-cols-2 ${pedidoEncargo ? 'lg:grid-cols-4' : 'lg:grid-cols-4 xl:grid-cols-5'} gap-4`}>
           <div><Label>Sucursal *</Label>
@@ -620,9 +640,16 @@ const CotizacionForm = () => {
         </CardContent>
       </Card>
 
+      </fieldset>
+
       {savedId && isDraft && (
         <div className="rounded-lg border border-warm/30 bg-warm/10 text-warm px-3 py-2 text-sm">
-          Esta vista previa es <strong>solo interna</strong>. El PDF llevará el sello <strong>BORRADOR — NO ENVIADO</strong> hasta que envíes la cotización al cliente.
+          Esta vista previa es <strong>solo interna</strong>. El PDF llevará el sello <strong>BORRADOR — NO ENVIADO</strong> hasta que {pedidoEncargo ? 'cierres la cotización' : 'envíes la cotización al cliente o la cierres'}.
+        </div>
+      )}
+      {cerrada && (
+        <div className="flex items-center gap-2 rounded-lg border border-border bg-muted px-3 py-2 text-sm text-muted-foreground">
+          <Lock className="h-4 w-4 shrink-0" /> Cotización cerrada: ya no se puede editar. Puedes consultarla, descargar el PDF o copiarla.
         </div>
       )}
 
@@ -636,7 +663,8 @@ const CotizacionForm = () => {
             <div className="grid grid-cols-2 gap-2 lg:flex">
               {locked && <Button variant="outline" onClick={handleDuplicate} className="h-11 gap-2 rounded-lg"><Copy className="h-4 w-4" /> Copiar</Button>}
               {savedId && <Button variant="outline" onClick={handlePreview} disabled={saving || previewing} className="h-11 gap-2 rounded-lg"><Eye className="h-4 w-4" /> {previewing ? 'Generando...' : pedidoEncargo ? 'Vista previa' : isDraft ? 'Vista previa (borrador)' : 'Vista previa PDF'}</Button>}
-              <Button variant={locked ? 'default' : 'outline'} onClick={handleSaveDraft} disabled={saving} className="h-11 gap-2 rounded-lg"><Save className="h-4 w-4" /> {locked ? 'Guardar productos' : 'Guardar cotización'}</Button>
+              {!cerrada && <Button variant={locked ? 'default' : 'outline'} onClick={handleSaveDraft} disabled={saving} className="h-11 gap-2 rounded-lg"><Save className="h-4 w-4" /> {locked ? 'Guardar productos' : 'Guardar cotización'}</Button>}
+              {savedId && !cerrada && <Button variant="outline" onClick={handleClose} disabled={saving} className="h-11 gap-2 rounded-lg"><Lock className="h-4 w-4" /> Cerrar Cotización</Button>}
               {!locked && !pedidoEncargo && <Button onClick={handleSendEmail} disabled={saving} className="col-span-2 h-11 gap-2 rounded-lg lg:col-span-1"><Send className="h-4 w-4" /> Guardar y enviar</Button>}
             </div>
           </div>
@@ -646,7 +674,8 @@ const CotizacionForm = () => {
         {locked && (
           <Button variant="outline" onClick={handleDuplicate} className="gap-2 admin-touch"><Copy className="h-4 w-4" /> Copiar cotización</Button>
         )}
-        <Button variant="outline" onClick={handleSaveDraft} disabled={saving} className="gap-2 admin-touch"><Save className="h-4 w-4" /> {locked ? 'Guardar productos' : 'Guardar cotización'}</Button>
+        {!cerrada && <Button variant="outline" onClick={handleSaveDraft} disabled={saving} className="gap-2 admin-touch"><Save className="h-4 w-4" /> {locked ? 'Guardar productos' : 'Guardar cotización'}</Button>}
+        {savedId && !cerrada && <Button variant="outline" onClick={handleClose} disabled={saving} className="gap-2 admin-touch"><Lock className="h-4 w-4" /> Cerrar Cotización</Button>}
         {savedId && <Button variant="outline" onClick={handlePreview} disabled={saving || previewing} className="gap-2 admin-touch"><Eye className="h-4 w-4" /> {previewing ? 'Generando...' : pedidoEncargo ? 'Vista previa' : isDraft ? 'Vista previa (borrador)' : 'Vista previa PDF'}</Button>}
         {!locked && !pedidoEncargo && (
           <Button onClick={handleSendEmail} disabled={saving} className="gap-2 bg-primary hover:bg-primary admin-touch"><Send className="h-4 w-4" /> Guardar y enviar</Button>
@@ -661,7 +690,7 @@ const CotizacionForm = () => {
             <div className="flex items-center justify-between gap-3">
               <div>
                 <DialogTitle>{isDraft ? 'Vista previa de borrador' : 'Vista previa PDF'}</DialogTitle>
-                <DialogDescription>{folio || 'Cotización'}{isDraft ? ' · BORRADOR — NO ENVIADO' : ''}</DialogDescription>
+                <DialogDescription>{folio || 'Cotización'}{isDraft ? (pedidoEncargo ? ' · BORRADOR' : ' · BORRADOR — NO ENVIADO') : ''}</DialogDescription>
               </div>
               <Button variant="outline" size="sm" className="gap-2 admin-touch" onClick={handleDownloadDraft} disabled={previewing}>
                 <Download className="h-4 w-4" /> {previewing ? 'Generando...' : isDraft ? 'Descargar borrador' : 'Descargar PDF'}
@@ -678,7 +707,7 @@ const CotizacionForm = () => {
                     </div>
                   )}
                   <div className="relative z-10 space-y-6">
-                    {isDraft && (
+                    {sellos.banner && (
                       <div className="rounded-sm border border-warm/30 bg-warm/10 px-3 py-2 text-center text-xs font-semibold uppercase tracking-wide text-warm">
                         Representación gráfica interna — pendiente de envío al cliente
                       </div>

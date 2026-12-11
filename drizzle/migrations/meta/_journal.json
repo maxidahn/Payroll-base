@@ -435,6 +435,13 @@
       "when": 1795020862425,
       "tag": "0061_gastos_sucursal_sin_acceso_anonimo",
       "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1795020863425,
+      "tag": "0062_cotizaciones_cerrar",
+      "breakpoints": true
     }
   ]
 }

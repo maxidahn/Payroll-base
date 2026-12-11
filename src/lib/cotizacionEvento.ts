@@ -2,6 +2,21 @@ export const PEDIDO_POR_ENCARGO = 'Pedido por Encargo';
 
 export const isPedidoPorEncargo = (tipoEvento?: string | null) => tipoEvento === PEDIDO_POR_ENCARGO;
 
+export type EstadoCotizacion = 'borrador' | 'enviada' | 'aceptada' | 'rechazada' | 'cerrada';
+
+/** Una cotización cerrada queda definitiva: no admite cambios de datos ni de productos. */
+export const cotizacionCerrada = (estado?: string | null) => estado === 'cerrada';
+
+/**
+ * Sellos del documento. La marca de agua «Borrador» sale hasta que la cotización se envía,
+ * se acepta o se cierra; la banda superior «pendiente de envío» nunca aplica a un pedido
+ * por encargo, porque esos no se envían por correo.
+ */
+export const cotizacionSellos = (estado?: string | null, tipoEvento?: string | null) => {
+  const marcaAgua = estado !== 'enviada' && estado !== 'aceptada' && estado !== 'cerrada';
+  return { marcaAgua, banner: marcaAgua && !isPedidoPorEncargo(tipoEvento) };
+};
+
 export const validarContactoCotizacion = ({ tipoEvento, clienteId, clienteNombre, clienteTelefono }: {
   tipoEvento?: string | null;
   clienteId?: string | null;

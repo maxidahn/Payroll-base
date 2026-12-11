@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'bun:test';
 import {
   PEDIDO_POR_ENCARGO,
+  cotizacionCerrada,
+  cotizacionSellos,
   cotizacionClienteDetalle,
   cotizacionClienteNombre,
   cotizacionTitulo,
@@ -63,5 +65,24 @@ describe('hora en formato de 12 horas', () => {
     expect(formatHora12('18:45:00')).toBe('06:45 p. m.');
     expect(hora24DesdePartes({ hora: '', minuto: '00', periodo: 'AM' })).toBe('');
     expect(formatHora12(null)).toBe('—');
+  });
+});
+
+describe('Cerrar cotización', () => {
+  it('solo el estado cerrada bloquea la edición definitiva', () => {
+    expect(cotizacionCerrada('cerrada')).toBe(true);
+    expect(cotizacionCerrada('borrador')).toBe(false);
+    expect(cotizacionCerrada('enviada')).toBe(false);
+  });
+
+  it('al cerrarla el PDF sale sin marca de agua ni banner', () => {
+    expect(cotizacionSellos('cerrada', 'Coffee Break')).toEqual({ marcaAgua: false, banner: false });
+    expect(cotizacionSellos('cerrada', PEDIDO_POR_ENCARGO)).toEqual({ marcaAgua: false, banner: false });
+  });
+
+  it('un borrador conserva la marca de agua, y el banner superior no sale en pedidos por encargo', () => {
+    expect(cotizacionSellos('borrador', 'Coffee Break')).toEqual({ marcaAgua: true, banner: true });
+    expect(cotizacionSellos('borrador', PEDIDO_POR_ENCARGO)).toEqual({ marcaAgua: true, banner: false });
+    expect(cotizacionSellos(undefined, PEDIDO_POR_ENCARGO)).toEqual({ marcaAgua: true, banner: false });
   });
 });
