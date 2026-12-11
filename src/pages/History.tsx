@@ -36,6 +36,7 @@ import { cn } from '@/lib/utils';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
 import { printPayrollReceipts } from '@/lib/generatePayrollReceipts';
+import { fetchEmployerContributions } from '@/lib/employerContributions';
 import { buildReceiptMaps } from '@/lib/payrollReceiptBuilder';
 import { logoClaroUrl } from '@/lib/empresa';
 import { Printer } from 'lucide-react';
@@ -527,6 +528,7 @@ const History = () => {
     setPrintingKey(items.length === 1 ? items[0].id : items[0].periodo);
     try {
       const { novedadesMap, incidentsMap } = await buildReceiptMaps(items as any, items[0].periodo);
+      const contributionsMap = await fetchEmployerContributions(items[0].periodo).catch(() => ({}));
       await printPayrollReceipts(
         items as any,
         (item: any) => Number(item.total_pagar) || 0,
@@ -536,6 +538,7 @@ const History = () => {
         novedadesMap,
         incidentsMap,
         true,
+        contributionsMap,
       );
     } catch (e: any) {
       toast.error('No se pudo generar el recibo', { description: e?.message });

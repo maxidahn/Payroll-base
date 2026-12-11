@@ -9,6 +9,7 @@ const loaders: Record<string, () => Promise<unknown>> = {
   '/calendario': () => import('@/pages/Calendar'),
   '/novedades': () => import('@/pages/Novedades'),
   '/history': () => import('@/pages/History'),
+  '/pagos-patronales': () => import('@/pages/EmployerPayments'),
   '/employees': () => import('@/pages/Employees'),
   '/kudos': () => import('@/pages/Kudos'),
   '/supply-orders': () => import('@/pages/SupplyOrders'),

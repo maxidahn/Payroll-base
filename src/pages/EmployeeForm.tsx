@@ -53,6 +53,7 @@ const EmployeeForm = () => {
     sucursal: '',
     tipo_contratacion: 'tiempo completo',
     salario_mensual: '',
+    salario_declarado_imss: '',
     bono_productividad: '0',
     bono_puntualidad: '0',
     propinas_promedio: '0',
@@ -208,6 +209,7 @@ const EmployeeForm = () => {
           sucursal: data.sucursal || '',
           tipo_contratacion: data.tipo_contratacion || 'tiempo completo',
           salario_mensual: data.salario_mensual?.toString() || '',
+          salario_declarado_imss: (data as any).salario_declarado_imss?.toString() || '',
           bono_productividad: data.bono_productividad?.toString() || '0',
           bono_puntualidad: data.bono_puntualidad?.toString() || '0',
           propinas_promedio: data.propinas_promedio?.toString() || '0',
@@ -426,6 +428,8 @@ const EmployeeForm = () => {
         sucursal: formData.sucursal,
         tipo_contratacion: formData.tipo_contratacion,
         salario_mensual: parseFloat(parseCurrency(formData.salario_mensual)) || 0,
+        // Vacío = igual al salario mensual (se guarda sin valor para que siga al salario)
+        salario_declarado_imss: parseFloat(parseCurrency(formData.salario_declarado_imss)) || null,
         bono_productividad: parseFloat(parseCurrency(formData.bono_productividad)),
         bono_puntualidad: parseFloat(parseCurrency(formData.bono_puntualidad)),
         propinas_promedio: parseFloat(parseCurrency(formData.propinas_promedio)),
@@ -1312,6 +1316,11 @@ const EmployeeForm = () => {
                   <div className="space-y-2">
                     <Label htmlFor="salario_mensual">Salario Mensual {formData.sin_nomina ? '(opcional)' : '*'}</Label>
                     <Input className="admin-field rounded-lg" id="salario_mensual" type="text" inputMode="decimal" value={formData.salario_mensual ? formatCurrencyDisplay(formData.salario_mensual) : ''} onChange={(e) => handleCurrencyChange('salario_mensual', e.target.value)} placeholder="$0.00" required={!formData.sin_nomina} disabled={isEdit} />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="salario_declarado_imss">Salario declarado ante IMSS</Label>
+                    <Input className="admin-field rounded-lg" id="salario_declarado_imss" type="text" inputMode="decimal" value={formData.salario_declarado_imss ? formatCurrencyDisplay(formData.salario_declarado_imss) : ''} onChange={(e) => handleCurrencyChange('salario_declarado_imss', e.target.value)} placeholder={formData.salario_mensual ? formatCurrencyDisplay(formData.salario_mensual) : '$0.00'} aria-describedby="salario_declarado_imss_ayuda" />
+                    <p id="salario_declarado_imss_ayuda" className="text-xs text-muted-foreground">Si lo dejas vacío, es igual al salario mensual. Se usa para repartir los pagos patronales.</p>
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="propinas_promedio">Propinas Promedio</Label>

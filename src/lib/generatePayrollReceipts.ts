@@ -1,5 +1,6 @@
 import { nombreEmpresa, razonSocialEmpresa } from '@/lib/empresa';
 import { escapeHtml } from './escapeHtml';
+import type { ContributionGroup } from './employerPaymentSplit';
 
 interface PayrollReceiptEmployee {
   nombre: string;
@@ -72,6 +73,7 @@ const buildReceipt = (
   novedades: ReceiptNovedades | undefined,
   logoBase64?: string,
   incidents?: AttendanceIncident[],
+  contributions?: ContributionGroup[],
 ): string => {
   const fechaPago = formatDate(item.fecha_fin);
   const logoHtml = logoBase64
@@ -168,6 +170,22 @@ const buildReceipt = (
     `;
   }
 
+  // Aportaciones patronales: informativas, pagadas por la empresa; no forman parte del neto.
+  let contributionsHtml = '';
+  if (isQ2 && contributions && contributions.length > 0) {
+    const money2 = (n: number) => `$${Number(n || 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    const rows = contributions.map(g =>
+      buildReceiptRow(`${g.label}:`, money2(g.total))
+      + g.lines.map(l => buildReceiptRow(`· ${l.concepto}`, money2(l.monto), 'aportacion-detalle')).join('')
+    ).join('');
+    contributionsHtml = `
+      <div class="section aportaciones">
+        <div class="section-title aportaciones-title">APORTACIONES PATRONALES · pagadas por la empresa, no modifican el neto</div>
+        ${rows}
+      </div>
+    `;
+  }
+
   return `
     <div class="receipt">
       <div class="header">
@@ -211,6 +229,8 @@ const buildReceipt = (
         </div>
       </div>
 
+      ${contributionsHtml}
+
       <div class="declaration">
         Declaro bajo protesta de decir verdad que he recibido de <strong>${escapeHtml(razonSocialEmpresa())}</strong> la cantidad señalada como pago total de mi salario, sin que me adeude cantidad alguna por ningún concepto.
       </div>
@@ -237,6 +257,7 @@ export const printPayrollReceipts = async (
   novedadesMap?: Record<string, ReceiptNovedades>,
   incidentsMap?: Record<string, AttendanceIncident[]>,
   previewOnly?: boolean,
+  contributionsMap?: Record<string, ContributionGroup[]>,
 ) => {
   if (items.length === 0) return;
 
@@ -259,7 +280,7 @@ export const printPayrollReceipts = async (
     const excluded = excludedBonusesMap?.[item.employee_id];
     const novedades = novedadesMap?.[item.employee_id];
     const incidents = incidentsMap?.[item.employee_id];
-    return buildReceipt(item, getCalculatedTotal(item), excluded, isQ2, novedades, logoBase64, incidents);
+    return buildReceipt(item, getCalculatedTotal(item), excluded, isQ2, novedades, logoBase64, incidents, contributionsMap?.[item.employee_id]);
   });
   
   let pages = '';
@@ -362,6 +383,8 @@ export const printPayrollReceipts = async (
           .field.deduccion .label { color: #b45309; font-style: italic; font-size: 9px; white-space: normal; line-height: 1.3; }
           .field.deduccion .value { color: #b45309; font-size: 10px; flex-shrink: 0; }
 
+          .section-title.aportaciones-title { border-left-color: #6b7280; color: #4b5563; background: #f3f4f6; font-size: 8px; }
+          .field.aportacion-detalle .label, .field.aportacion-detalle .value { color: #777; font-size: 9px; font-weight: 400; }
           .section-title.incident-title { border-left-color: #dc2626; color: #dc2626; background: #fef2f2; }
           .field.incident .label { color: #dc2626; font-size: 10px; font-weight: 600; }
           .field.incident .value { color: #dc2626; font-size: 10px; }

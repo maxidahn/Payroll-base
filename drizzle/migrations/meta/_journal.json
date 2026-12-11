@@ -407,6 +407,13 @@
       "when": 1795020858425,
       "tag": "0057_tareas_programadas_configurables",
       "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1795020859425,
+      "tag": "0058_pagos_patronales",
+      "breakpoints": true
     }
   ]
 }

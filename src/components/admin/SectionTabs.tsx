@@ -1,6 +1,6 @@
 import { Link, useLocation } from 'react-router-dom';
 import { useKudosEnabled } from '@/hooks/useKudosEnabled';
-import { Wallet, DollarSign, History, Users, Plane, Sparkles } from 'lucide-react';
+import { Wallet, DollarSign, History, Users, Plane, Sparkles, Landmark } from 'lucide-react';
 
 type Tab = { path: string; label: string; icon: typeof Wallet };
 
@@ -22,6 +22,7 @@ const SectionTabs = ({ section }: SectionTabsProps) => {
           { path: '/payroll', label: 'Quincena a pagar', icon: Wallet },
           { path: '/novedades', label: 'Novedades', icon: DollarSign },
           { path: '/history', label: 'Historial', icon: History },
+          { path: '/pagos-patronales', label: 'Pagos patronales', icon: Landmark },
         ]
       : [
           { path: '/employees', label: 'Empleados', icon: Users },

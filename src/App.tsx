@@ -23,6 +23,7 @@ const Dashboard = lazyWithRetry(() => import("./pages/Dashboard"));
 const Employees = lazyWithRetry(() => import("./pages/Employees"));
 const EmployeeForm = lazyWithRetry(() => import("./pages/EmployeeForm"));
 const Payroll = lazyWithRetry(() => import("./pages/Payroll"));
+const EmployerPayments = lazyWithRetry(() => import("./pages/EmployerPayments"));
 const Novedades = lazyWithRetry(() => import("./pages/Novedades"));
 const GeneratePayrolls = lazyWithRetry(() => import("./pages/GeneratePayrolls"));
 const Vacations = lazyWithRetry(() => import("./pages/Vacations"));
@@ -143,6 +144,7 @@ const App = () => (
                   <Route path="/generate-payrolls" element={<ProtectedRoute><Layout>{withSuspense(<GeneratePayrolls />)}</Layout></ProtectedRoute>} />
                   <Route path="/vacations" element={<ProtectedRoute><Layout><SectionTabs section="personal" />{withSuspense(<Vacations />)}</Layout></ProtectedRoute>} />
                   <Route path="/history" element={<ProtectedRoute><Layout><SectionTabs section="nomina" />{withSuspense(<History />)}</Layout></ProtectedRoute>} />
+                  <Route path="/pagos-patronales" element={<ProtectedRoute><Layout><SectionTabs section="nomina" />{withSuspense(<EmployerPayments />)}</Layout></ProtectedRoute>} />
                   <Route path="/tasks" element={<ProtectedRoute><Layout>{withSuspense(<Tasks />)}</Layout></ProtectedRoute>} />
                   <Route path="/settings" element={<ProtectedRoute><Layout>{withSuspense(<Settings />)}</Layout></ProtectedRoute>} />
 

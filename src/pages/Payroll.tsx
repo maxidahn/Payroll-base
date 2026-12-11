@@ -21,6 +21,7 @@ import { es } from 'date-fns/locale';
 import type ExcelJSType from 'exceljs';
 
 import { printPayrollReceipts } from '@/lib/generatePayrollReceipts';
+import { fetchEmployerContributions } from '@/lib/employerContributions';
 import { buildReceiptMaps } from '@/lib/payrollReceiptBuilder';
 
 import { BonusExclusionDialog } from '@/components/BonusExclusionDialog';
@@ -1270,6 +1271,8 @@ const Payroll = () => {
           onPrintReceipts={async () => {
             // Reconstruye novedades + incidencias de asistencia del periodo
             const { novedadesMap, incidentsMap } = await buildReceiptMaps(filteredPayrollItems, currentPeriod);
+            // Aportaciones patronales: bloque informativo; si la lectura falla, el recibo sale sin él.
+            const contributionsMap = await fetchEmployerContributions(currentPeriod).catch(() => ({}));
             printPayrollReceipts(
               filteredPayrollItems,
               getCalculatedTotal,
@@ -1277,7 +1280,9 @@ const Payroll = () => {
               logoClaroUrl(),
               excludedBonuses,
               novedadesMap,
-              incidentsMap
+              incidentsMap,
+              undefined,
+              contributionsMap
             );
           }}
           onExportExcel={exportToExcel}

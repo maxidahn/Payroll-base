@@ -3,6 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Separator } from '@/components/ui/separator';
 import { Badge } from '@/components/ui/badge';
+import { EmployerContributionsBlock } from '@/components/employer-payments/EmployerContributionsBlock';
 import { CircleCheck, TrendingUp, TrendingDown, HandCoins, Gift } from 'lucide-react';
 
 interface PayrollDetailDialogProps {
@@ -216,6 +217,8 @@ export function PayrollDetailDialog({ payroll, open, onOpenChange }: PayrollDeta
                 <span className="text-lg font-bold text-primary">{fmt(payroll.total_pagar)}</span>
               </div>
             </div>
+
+            <EmployerContributionsBlock periodo={payroll.periodo} employeeId={payroll.employee_id} enabled={open} />
 
             {payroll.forma_pago && (
               <div className="flex items-center gap-2 pt-1">
