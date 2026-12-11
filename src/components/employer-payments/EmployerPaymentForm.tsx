@@ -7,11 +7,12 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import TicketDocumentViewer from '@/components/portal/TicketDocumentViewer';
 import { DIALOG_SAVE_BAR } from '@/components/settings/SettingsForm';
 import { privateFileUrl } from '@/lib/privateStorage';
 import {
-  INSTITUCIONES, declaredSalary, receiptPeriodFor, receiptPeriodLabel, splitDifference, splitWithOverrides,
+  INSTITUCIONES, MESES, currentEmployerPaymentMonth, declaredSalary, receiptPeriodLabel, splitDifference, splitWithOverrides,
   type Institucion,
 } from '@/lib/employerPaymentSplit';
 
@@ -73,7 +74,6 @@ export function EmployerPaymentForm({ open, onClose, onSaved, employees, payment
   const [total, setTotal] = useState('');
   const [conceptos, setConceptos] = useState<{ concepto: string; monto: string }[]>([]);
   const [mesRecibo, setMesRecibo] = useState('');
-  const [mesTocado, setMesTocado] = useState(false);
   const [todos, setTodos] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [overrides, setOverrides] = useState<Record<string, string>>({});
@@ -90,7 +90,7 @@ export function EmployerPaymentForm({ open, onClose, onSaved, employees, payment
       setInstitucion(payment.institucion); setPeriodoCubierto(payment.periodo_cubierto || ''); setFolio(payment.folio || '');
       setFechaPago(payment.fecha_pago); setTotal(String(payment.total));
       setConceptos((payment.conceptos || []).map(c => ({ concepto: c.concepto, monto: String(c.monto) })));
-      setMesRecibo(payment.periodo_recibo.slice(0, 7)); setMesTocado(true);
+      setMesRecibo(payment.periodo_recibo.slice(0, 7));
       setTodos(payment.distribuir_todos);
       setSelected(new Set(payment.employer_payment_allocations.map(a => a.employee_id)));
       setOverrides(Object.fromEntries(payment.employer_payment_allocations.map(a => [a.employee_id, String(a.monto)])));
@@ -98,14 +98,13 @@ export function EmployerPaymentForm({ open, onClose, onSaved, employees, payment
       if (payment.comprobante_path) privateFileUrl(payment.comprobante_path, EMPLOYER_PAYMENTS_BUCKET).then(setDocUrl);
     } else {
       setStep(1); setInstitucion(''); setPeriodoCubierto(''); setFolio(''); setFechaPago(''); setTotal(''); setConceptos([]);
-      setMesRecibo(''); setMesTocado(false); setTodos(false); setSelected(new Set()); setOverrides({}); setDocUrl(null); setDocPdf(false);
+      setMesRecibo(currentEmployerPaymentMonth()); setTodos(false); setSelected(new Set()); setOverrides({}); setDocUrl(null); setDocPdf(false);
     }
   }, [open, payment]);
 
-  // El recibo donde aparece sigue al mes de la fecha de pago hasta que el administrador lo cambie.
-  useEffect(() => {
-    if (!mesTocado && fechaPago) setMesRecibo(receiptPeriodFor(fechaPago).slice(0, 7));
-  }, [fechaPago, mesTocado]);
+  const currentYear = Number(currentEmployerPaymentMonth().slice(0, 4));
+  const selectedYear = Number(mesRecibo.slice(0, 4)) || currentYear;
+  const years = Array.from({ length: Math.max(currentYear + 1, selectedYear) - Math.min(currentYear - 30, selectedYear) + 1 }, (_, i) => Math.max(currentYear + 1, selectedYear) - i);
 
   const onFile = async (picked: File | undefined) => {
     if (!picked) return;
@@ -250,9 +249,21 @@ export function EmployerPaymentForm({ open, onClose, onSaved, employees, payment
               </div>
               {duplicado && <p role="alert" className="text-sm text-destructive">Ya registraste un pago de esta institución con el mismo folio.</p>}
               <div className="space-y-2">
-                <Label htmlFor="pp-recibo">Recibo donde aparece</Label>
-                <Input id="pp-recibo" type="month" className={FIELD} value={mesRecibo} onChange={e => { setMesRecibo(e.target.value); setMesTocado(true); }} />
-                <p className="text-xs text-muted-foreground">{mesRecibo ? `Aparecerá en la segunda quincena de ${receiptPeriodLabel(mesRecibo)}.` : 'Por defecto, la segunda quincena del mes en que se pagó.'}</p>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="pp-mes">Mes del registro</Label>
+                    <Select value={mesRecibo.slice(5, 7)} onValueChange={month => setMesRecibo(`${selectedYear}-${month}`)}>
+                      <SelectTrigger id="pp-mes" className={FIELD}><SelectValue /></SelectTrigger>
+                      <SelectContent>{MESES.map((month, i) => <SelectItem key={month} value={String(i + 1).padStart(2, '0')}>{month}</SelectItem>)}</SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="pp-anio">Año del registro</Label>
+                    <Input id="pp-anio" type="number" min={1} max={9999} className={FIELD} value={mesRecibo.slice(0, 4)} list="pp-anios" onChange={e => setMesRecibo(`${e.target.value}-${mesRecibo.slice(5, 7)}`)} />
+                    <datalist id="pp-anios">{years.map(year => <option key={year} value={year} />)}</datalist>
+                  </div>
+                </div>
+                <p className="text-xs text-muted-foreground">{mesRecibo ? `Recibo de la segunda quincena de ${receiptPeriodLabel(mesRecibo)}.` : ''}</p>
               </div>
               <fieldset className="space-y-2">
                 <legend className="text-sm font-medium">Conceptos del comprobante <span className="font-normal text-muted-foreground">(opcional)</span></legend>

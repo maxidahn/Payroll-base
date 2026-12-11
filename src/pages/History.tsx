@@ -9,6 +9,7 @@ import { QuickSheet, QuickDetails, FilterChips, SortHeader, toggleSort, compareV
 import { StatusIndicator } from '@/components/admin/StatusIndicator';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import EmployerPayments from '@/pages/EmployerPayments';
 import HistoryPayments from '@/components/history/HistoryPayments';
 import HistoryPagination from '@/components/history/HistoryPagination';
 import { TableSkeleton } from '@/components/skeletons/CommonSkeletons';
@@ -205,7 +206,7 @@ const History = () => {
   };
   const results = useQuery({
     queryKey: ['history-records', activeTab, selectedEmployeeId, activeTab === 'payroll' ? receiptPeriod : statusFilter, startValue, endValue, page],
-    enabled: activeTab !== 'liquidaciones' && (activeTab !== 'payroll' || !!receiptPeriod || (periodsQuery.isSuccess && payrollPeriods.length === 0)),
+    enabled: activeTab !== 'liquidaciones' && activeTab !== 'patronales' && (activeTab !== 'payroll' || !!receiptPeriod || (periodsQuery.isSuccess && payrollPeriods.length === 0)),
     queryFn: async () => {
       const from = page * HISTORY_PAGE_SIZE;
       if (activeTab === 'payroll') {
@@ -253,7 +254,7 @@ const History = () => {
   const payrollHistory = activeTab === 'payroll' ? (results.data?.rows ?? []) as PayrollHistory[] : [];
   const salaryHistory = activeTab === 'salary' ? (results.data?.rows ?? []) as SalaryHistory[] : [];
   const vacationHistory = activeTab === 'vacations' ? (results.data?.rows ?? []) as VacationHistory[] : [];
-  const loading = activeTab !== 'liquidaciones' && (results.isLoading || (activeTab === 'payroll' && periodsQuery.isLoading));
+  const loading = activeTab !== 'liquidaciones' && activeTab !== 'patronales' && (results.isLoading || (activeTab === 'payroll' && periodsQuery.isLoading));
   const filtered = selectedEmployeeId !== 'all' || statusFilter !== 'all' || !!startValue || !!endValue;
   const loadHistory = () => { if (activeTab !== 'liquidaciones') void results.refetch(); if (activeTab === 'payroll') void summaryQuery.refetch(); void loadPendingLiquidaciones(); };
 
@@ -552,14 +553,14 @@ const History = () => {
   return (
     <div className="space-y-4">
       {/* Header */}
-      <PageHeader title={<>Historial</>} description={<>Pagos y recibos, ajustes salariales, vacaciones y bajas de empleados</>} />
+      <PageHeader title={<>Historial</>} description={<>Pagos y recibos, ajustes salariales, vacaciones, bajas de empleados y pagos patronales</>} />
 
-      <div className="flex flex-col sm:flex-row sm:items-end gap-3 border-b border-border pb-4">
+      {activeTab !== 'patronales' && <div className="flex flex-col sm:flex-row sm:items-end gap-3 border-b border-border pb-4">
         <div className="w-full lg:max-w-sm space-y-2"><p className="text-xs font-medium text-muted-foreground">Empleado</p>
           <HistoryEmployeeFilter employees={employees} value={selectedEmployeeId} onChange={setSelectedEmployeeId} />
         </div>
         {filtered && <div className="flex flex-wrap items-center gap-2"><Badge variant="secondary">{selectedEmployeeId === 'all' ? 'Filtros activos' : employees.find(employee => employee.id === selectedEmployeeId)?.nombre || 'Empleado seleccionado'}</Badge><Button className="admin-touch rounded-lg" variant="ghost" size="sm" onClick={clearFilters}>Limpiar filtros</Button></div>}
-      </div>
+      </div>}
       <Tabs value={activeTab} onValueChange={value => updateParams({ section: value }, false)} className="space-y-4">
         <TabsList className="-mx-4 flex h-auto w-[calc(100%+2rem)] justify-start gap-1 overflow-x-auto rounded-none border-b border-border bg-transparent px-4 pb-1 lg:mx-0 lg:w-full lg:px-0">
           <TabsTrigger value="payroll" className="shrink-0 rounded-lg text-sm min-h-11">Pagos y recibos</TabsTrigger>
@@ -587,13 +588,14 @@ const History = () => {
               </Badge>
             )}
           </TabsTrigger>
+          <TabsTrigger value="patronales" className="shrink-0 rounded-lg text-sm min-h-11">Pagos patronales</TabsTrigger>
         </TabsList>
 
-        {activeTab !== 'payroll' && activeTab !== 'liquidaciones' && <div className="flex min-w-0 flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center">
+        {activeTab !== 'payroll' && activeTab !== 'liquidaciones' && activeTab !== 'patronales' && <div className="flex min-w-0 flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center">
           <FilterChips<string> label="Estado" value={statusFilter} onChange={setStatusFilter} options={[{ value: 'all', label: 'Todos' }, { value: 'pendiente', label: 'Pendientes' }, { value: 'aprobado', label: 'Aprobados' }, { value: 'rechazado', label: 'Rechazados' }]} />
           <div className="flex gap-2">{([{ label: 'Desde', date: fechaInicio, onSelect: setFechaInicio }, { label: 'Hasta', date: fechaFin, onSelect: setFechaFin }]).map(filter => <Popover key={filter.label}><PopoverTrigger asChild><Button variant="outline" className="gap-2 font-normal admin-touch"><CalendarIcon className="h-4 w-4" />{filter.date ? `${filter.label}: ${format(filter.date, 'dd/MM/yy')}` : filter.label}</Button></PopoverTrigger><PopoverContent className="w-auto p-0 rounded-xl shadow-elev-lg" align="start"><Calendar mode="single" selected={filter.date} onSelect={filter.onSelect} initialFocus /></PopoverContent></Popover>)}</div>
         </div>}
-        {activeTab !== 'liquidaciones' && (results.isError || (activeTab === 'payroll' && periodsQuery.isError)) && <ErrorState message={<>No se pudo cargar el historial.</>} onRetry={() => { void results.refetch(); void periodsQuery.refetch(); }} />}
+        {activeTab !== 'liquidaciones' && activeTab !== 'patronales' && (results.isError || (activeTab === 'payroll' && periodsQuery.isError)) && <ErrorState message={<>No se pudo cargar el historial.</>} onRetry={() => { void results.refetch(); void periodsQuery.refetch(); }} />}
         {loading && activeTab !== 'payroll' && <TableSkeleton rows={5} />}
         <TabsContent value="payroll" className="space-y-5">
           <div className="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
@@ -656,10 +658,13 @@ const History = () => {
           )}
         </TabsContent>
 
+        <TabsContent value="patronales" className="space-y-4">
+          {activeTab === 'patronales' && <EmployerPayments historyMode />}
+        </TabsContent>
         <TabsContent value="liquidaciones" className="space-y-4">
           <LiquidacionesList employeeId={selectedEmployeeId} page={page} onPageChange={setPage} onClearFilters={clearFilters} onUpdate={loadHistory} />
         </TabsContent>
-        {activeTab !== 'liquidaciones' && !results.isError && !loading && <HistoryPagination page={page} count={results.data?.count ?? 0} onChange={setPage} loading={results.isFetching} />}
+        {activeTab !== 'liquidaciones' && activeTab !== 'patronales' && !results.isError && !loading && <HistoryPagination page={page} count={results.data?.count ?? 0} onChange={setPage} loading={results.isFetching} />}
       </Tabs>
 
       <QuickSheet open={!!sheet} onClose={() => setSheet(null)}

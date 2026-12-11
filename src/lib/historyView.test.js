@@ -1,7 +1,11 @@
 import { describe, expect, test } from 'bun:test';
-import { collectHistoryRows, periodLabel } from './historyView.ts';
+import { collectHistoryRows, periodLabel, historySection } from './historyView.ts';
 
 describe('Quincenas de Historial', () => {
+  test('el historial de pagos patronales conserva su sección al abrir su enlace', () => {
+    expect(historySection('patronales')).toBe('patronales');
+    expect(historySection(null)).toBe('payroll');
+  });
   test('Q1 abarca del 1 al 15', () => { expect(periodLabel('2026-10-Q1')).toBe('1–15 de octubre de 2026'); });
   test('Q2 abarca del 16 al último día del mes', () => { expect(periodLabel('2026-10-Q2')).toBe('16–31 de octubre de 2026'); });
   test('Q2 respeta febrero bisiesto', () => { expect(periodLabel('2028-02-Q2')).toBe('16–29 de febrero de 2028'); });

@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { Plus, Landmark, Pencil, Trash2, FileText } from 'lucide-react';
+import { Plus, Landmark, Pencil, Trash2, FileText, History } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
@@ -19,6 +19,8 @@ import { INSTITUCIONES, institucionLabel, receiptPeriodLabel } from '@/lib/emplo
 import { parseLocalDate } from '@/lib/localDate';
 import { openPrivateFile } from '@/lib/privateStorage';
 import { SCREEN_QUERY } from '@/lib/queryKeys';
+import { collectHistoryRows, HISTORY_PAGE_SIZE } from '@/lib/historyView';
+import HistoryPagination from '@/components/history/HistoryPagination';
 
 const PAYMENTS_KEY = ['admin', 'employer-payments'] as const;
 const EMPLOYEES_KEY = ['admin', 'employer-payments', 'employees'] as const;
@@ -28,13 +30,15 @@ const fecha = (d: string) => parseLocalDate(d).toLocaleDateString('es-MX', { day
 const TONE = { imss: 'primary', gobierno: 'warm', sat: 'muted' } as const;
 type InstFilter = 'todas' | 'imss' | 'gobierno' | 'sat';
 
-export default function EmployerPayments() {
+export default function EmployerPayments({ historyMode = false }: { historyMode?: boolean }) {
   const qc = useQueryClient();
   const { isAdmin } = useAuth();
   const [params, setParams] = useSearchParams();
-  const inst = (['imss', 'gobierno', 'sat'].includes(params.get('institucion') || '') ? params.get('institucion') : 'todas') as InstFilter;
-  const mes = params.get('mes') || '';
-  const setParam = (key: string, value: string) => setParams(prev => { const n = new URLSearchParams(prev); if (value) n.set(key, value); else n.delete(key); return n; }, { replace: true });
+  const paramKey = (key: string) => historyMode ? `patronales_${key}` : key;
+  const inst = (['imss', 'gobierno', 'sat'].includes(params.get(paramKey('institucion')) || '') ? params.get(paramKey('institucion')) : 'todas') as InstFilter;
+  const mes = params.get(paramKey('mes')) || '';
+  const page = Math.max(0, Number(params.get('patronales_page')) || 0);
+  const setParam = (key: string, value: string) => setParams(prev => { const n = new URLSearchParams(prev); if (value) n.set(paramKey(key), value); else n.delete(paramKey(key)); if (key !== 'page') n.delete('patronales_page'); return n; });
 
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<EmployerPayment | null>(null);
@@ -42,18 +46,31 @@ export default function EmployerPayments() {
   const [toDelete, setToDelete] = useState<EmployerPayment | null>(null);
   const [deleting, setDeleting] = useState(false);
 
+  const paymentQuery = () => {
+    let query = supabase.from('employer_payments')
+      .select('*, employer_payment_allocations(employee_id, monto, salario_declarado, employees(nombre, apellido))', { count: 'exact' });
+    if (historyMode && mes) query = query.eq('periodo_recibo', `${mes}-Q2`);
+    if (historyMode && inst !== 'todas') query = query.eq('institucion', inst);
+    return query.order('fecha_pago', { ascending: false }).order('created_at', { ascending: false }).order('id');
+  };
   const payments = useQuery({
-    queryKey: PAYMENTS_KEY, ...SCREEN_QUERY,
+    queryKey: historyMode ? [...PAYMENTS_KEY, 'history', mes, inst, page] : PAYMENTS_KEY, ...SCREEN_QUERY,
     queryFn: async () => {
-      const { data, error } = await supabase.from('employer_payments')
-        .select('*, employer_payment_allocations(employee_id, monto, salario_declarado, employees(nombre, apellido))')
-        .order('fecha_pago', { ascending: false }).order('created_at', { ascending: false });
-      if (error) throw error;
-      return (data || []) as unknown as EmployerPayment[];
+      if (historyMode) {
+        const { data, count, error } = await paymentQuery().range(page * HISTORY_PAGE_SIZE, (page + 1) * HISTORY_PAGE_SIZE - 1);
+        if (error) throw error;
+        return { rows: (data || []) as unknown as EmployerPayment[], count: count || 0 };
+      }
+      const rows = await collectHistoryRows<EmployerPayment>((from, to) => paymentQuery().range(from, to) as unknown as PromiseLike<{ data: EmployerPayment[] | null; error: unknown }>);
+      return { rows, count: rows.length };
     },
   });
+  const historySummary = useQuery({
+    queryKey: [...PAYMENTS_KEY, 'history-summary'], ...SCREEN_QUERY, enabled: historyMode,
+    queryFn: () => collectHistoryRows<{ institucion: string; periodo_recibo: string; total: number }>((from, to) => supabase.from('employer_payments').select('institucion, periodo_recibo, total').order('id').range(from, to)),
+  });
   const employees = useQuery({
-    queryKey: EMPLOYEES_KEY, staleTime: 60_000,
+    queryKey: EMPLOYEES_KEY, staleTime: 60_000, enabled: !historyMode,
     queryFn: async () => {
       const { data, error } = await supabase.from('employees')
         .select('id, nombre, apellido, puesto, sucursal, salario_mensual, salario_declarado_imss')
@@ -63,10 +80,11 @@ export default function EmployerPayments() {
     },
   });
 
-  const all = payments.data || [];
-  const meses = useMemo(() => [...new Set(all.map(p => p.periodo_recibo.slice(0, 7)))].sort().reverse(), [all]);
-  const byMonth = useMemo(() => all.filter(p => !mes || p.periodo_recibo.startsWith(mes)), [all, mes]);
-  const rows = useMemo(() => byMonth.filter(p => inst === 'todas' || p.institucion === inst), [byMonth, inst]);
+  const all = payments.data?.rows || [];
+  const summary = historyMode ? historySummary.data || [] : all;
+  const meses = useMemo(() => [...new Set([...summary.map(p => p.periodo_recibo.slice(0, 7)), ...(mes ? [mes] : [])])].sort().reverse(), [summary, mes]);
+  const byMonth = useMemo(() => summary.filter(p => !mes || p.periodo_recibo.startsWith(mes)), [summary, mes]);
+  const rows = useMemo(() => historyMode ? all : all.filter(p => (!mes || p.periodo_recibo.startsWith(mes)) && (inst === 'todas' || p.institucion === inst)), [all, mes, inst, historyMode]);
   const totalDe = (i: string) => byMonth.filter(p => p.institucion === i).reduce((a, p) => a + Number(p.total), 0);
 
   const refresh = () => {
@@ -92,21 +110,21 @@ export default function EmployerPayments() {
   const canDelete = isAdmin;
   const actionsFor = (p: EmployerPayment) => [
     ...(p.comprobante_path ? [{ label: 'Ver comprobante', icon: FileText, onClick: () => openPrivateFile(p.comprobante_path, EMPLOYER_PAYMENTS_BUCKET) }] : []),
-    { label: 'Corregir', icon: Pencil, onClick: () => openEdit(p) },
-    ...(canDelete ? [{ label: 'Eliminar', icon: Trash2, onClick: () => setToDelete(p), destructive: true }] : []),
+    ...(!historyMode ? [{ label: 'Corregir', icon: Pencil, onClick: () => openEdit(p) }] : []),
+    ...(!historyMode && canDelete ? [{ label: 'Eliminar', icon: Trash2, onClick: () => setToDelete(p), destructive: true }] : []),
   ];
 
   return (
     <div className="space-y-5">
-      <PageHeader
+      {!historyMode && <PageHeader
         title="Pagos patronales"
         description="Pagos de la empresa ante IMSS, Gobierno y SAT. Se muestran en el recibo de la segunda quincena y no cambian lo que cobra el empleado."
-        actions={<Button className="h-11 w-full rounded-lg lg:w-auto" onClick={openNew} disabled={!employees.data}><Plus className="mr-2 h-4 w-4" />Registrar pago</Button>}
-      />
+        actions={<div className="flex flex-wrap gap-2"><Button asChild variant="outline" className="h-11 rounded-lg"><Link to="/history?section=patronales"><History className="mr-2 h-4 w-4" />Ver historial</Link></Button><Button className="h-11 rounded-lg" onClick={openNew} disabled={!employees.data}><Plus className="mr-2 h-4 w-4" />Registrar pago</Button></div>}
+      />}
 
-      {payments.isLoading ? <PageSkeleton /> : payments.isError ? (
-        <ErrorState message="No se pudieron cargar los pagos patronales" onRetry={() => payments.refetch()} />
-      ) : all.length === 0 ? (
+      {payments.isLoading || (historyMode && historySummary.isLoading) ? <PageSkeleton /> : payments.isError || (historyMode && historySummary.isError) ? (
+        <ErrorState message="No se pudieron cargar los pagos patronales" onRetry={() => { void payments.refetch(); if (historyMode) void historySummary.refetch(); }} />
+      ) : !historyMode && all.length === 0 ? (
         <EmptyState icon={Landmark} title="Aún no hay pagos registrados" text="Registra el primer pago tomando una foto del comprobante." action={<Button className="h-11 rounded-lg" onClick={openNew} disabled={!employees.data}><Plus className="mr-2 h-4 w-4" />Registrar pago</Button>} />
       ) : (
         <>
@@ -151,6 +169,7 @@ export default function EmployerPayments() {
               { key: 'total', label: 'Importe', value: p => Number(p.total), render: p => <span className="font-semibold tabular-nums">{money(p.total)}</span>, className: 'text-right' },
             ]}
           />
+          {historyMode && <HistoryPagination page={page} count={payments.data?.count || 0} onChange={value => setParam('page', String(value))} loading={payments.isFetching} />}
         </>
       )}
 
@@ -179,8 +198,8 @@ export default function EmployerPayments() {
           </ul>
           <div className="mt-6 flex flex-col gap-2">
             {detail.comprobante_path && <Button variant="outline" className="h-11 rounded-lg" onClick={() => openPrivateFile(detail.comprobante_path, EMPLOYER_PAYMENTS_BUCKET)}><FileText className="mr-2 h-4 w-4" />Ver comprobante</Button>}
-            <Button variant="outline" className="h-11 rounded-lg" onClick={() => openEdit(detail)}><Pencil className="mr-2 h-4 w-4" />Corregir</Button>
-            {canDelete && <Button variant="ghost" className="h-11 rounded-lg text-destructive hover:text-destructive" onClick={() => setToDelete(detail)}><Trash2 className="mr-2 h-4 w-4" />Eliminar</Button>}
+            {!historyMode && <Button variant="outline" className="h-11 rounded-lg" onClick={() => openEdit(detail)}><Pencil className="mr-2 h-4 w-4" />Corregir</Button>}
+            {!historyMode && canDelete && <Button variant="ghost" className="h-11 rounded-lg text-destructive hover:text-destructive" onClick={() => setToDelete(detail)}><Trash2 className="mr-2 h-4 w-4" />Eliminar</Button>}
           </div>
         </>}
       </QuickSheet>

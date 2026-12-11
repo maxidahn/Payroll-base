@@ -61,7 +61,13 @@ export function receiptPeriodFor(fechaPago: string): string {
   return m ? `${m[1]}-${m[2]}-Q2` : '';
 }
 
-const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+/** Mes inicial del registro, independiente de la fecha del comprobante. */
+export function currentEmployerPaymentMonth(now: Date = new Date()): string {
+  const parts = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Mexico_City', year: 'numeric', month: '2-digit' }).formatToParts(now);
+  return `${parts.find(p => p.type === 'year')?.value}-${parts.find(p => p.type === 'month')?.value}`;
+}
+
+export const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 export function receiptPeriodLabel(periodo: string): string {
   const m = /^(\d{4})-(\d{2})/.exec(periodo || '');
   return m ? `${MESES[Number(m[2]) - 1]} ${m[1]}` : periodo;
