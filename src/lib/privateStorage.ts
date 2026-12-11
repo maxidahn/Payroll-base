@@ -1,8 +1,8 @@
-import { supabase } from '@/integrations/supabase/client';
+import { supabase, SUPABASE_URL } from '@/integrations/supabase/client';
 import { privateStoragePath } from './storagePath.js';
 
 export function storagePath(value: string | null | undefined, bucket: string): string | null {
-  return privateStoragePath(value, bucket, import.meta.env.VITE_SUPABASE_URL);
+  return privateStoragePath(value, bucket, SUPABASE_URL);
 }
 
 const SIGNED_SECONDS = 300;
