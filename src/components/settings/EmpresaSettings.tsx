@@ -8,10 +8,12 @@ import { Landmark, Loader2, Trash2, Upload } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { EMPRESA_BUCKET, logoPublicUrl, useEmpresa, useInvalidateEmpresa, type Empresa } from '@/lib/empresa';
+import { GIROS, GIRO_OTRO, categoriasParaGiro, giroDe } from '@/lib/giro';
 
-type Form = Pick<Empresa, 'nombre_comercial' | 'razon_social' | 'rfc' | 'domicilio' | 'ciudad' | 'color_principal' | 'sitio_web' | 'remitente_nombre' | 'remitente_email' | 'dominio_app'>;
-const CAMPOS: (keyof Form)[] = ['nombre_comercial', 'razon_social', 'rfc', 'domicilio', 'ciudad', 'color_principal', 'sitio_web', 'remitente_nombre', 'remitente_email', 'dominio_app'];
+type Form = Pick<Empresa, 'nombre_comercial' | 'razon_social' | 'rfc' | 'domicilio' | 'ciudad' | 'telefono' | 'correo_contacto' | 'giro' | 'giro_otro' | 'color_principal' | 'sitio_web' | 'remitente_nombre' | 'remitente_email' | 'dominio_app'>;
+const CAMPOS: (keyof Form)[] = ['nombre_comercial', 'razon_social', 'rfc', 'domicilio', 'ciudad', 'telefono', 'correo_contacto', 'giro', 'giro_otro', 'color_principal', 'sitio_web', 'remitente_nombre', 'remitente_email', 'dominio_app'];
 const RFC_RE = /^[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}$/;
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
@@ -44,6 +46,18 @@ function LogoField({ label, hint, path, onUpload, onRemove, dark }: {
   );
 }
 
+/** Al cambiar de giro, la categoría de reconocimientos propia del giro toma su nombre (si nadie la renombró). */
+async function ajustarReconocimientos(giro: string) {
+  const { data } = await supabase.from('configuraciones').select('valor').eq('clave', 'kudos_categories').maybeSingle();
+  if (!data?.valor) return;
+  try {
+    const actuales = JSON.parse(data.valor);
+    if (!Array.isArray(actuales)) return;
+    const nuevas = JSON.stringify(categoriasParaGiro(actuales, giroDe({ giro })));
+    if (nuevas !== JSON.stringify(actuales)) await supabase.from('configuraciones').update({ valor: nuevas }).eq('clave', 'kudos_categories');
+  } catch { /* lista editada a mano con otro formato: se deja como está */ }
+}
+
 /** Configuración → Ficha de la empresa (solo admin). */
 export default function EmpresaSettings() {
   const { isAdmin } = useAuth();
@@ -61,17 +75,24 @@ export default function EmpresaSettings() {
   const save = async () => {
     const nombre = (form.nombre_comercial || '').trim();
     if (!nombre) return toast.error('El nombre comercial es obligatorio');
+    const giro = (form.giro || '').trim();
+    if (!giro) return toast.error('Elige el giro de la empresa');
+    const giroOtro = giro === GIRO_OTRO ? (form.giro_otro || '').trim() : '';
+    if (giro === GIRO_OTRO && !giroOtro) return toast.error('Escribe a qué se dedica la empresa');
     const rfc = (form.rfc || '').trim().toUpperCase();
     if (rfc && !RFC_RE.test(rfc)) return toast.error('El RFC no tiene un formato válido');
     const email = (form.remitente_email || '').trim();
     if (email && !EMAIL_RE.test(email)) return toast.error('El correo remitente no es válido');
+    const contacto = (form.correo_contacto || '').trim();
+    if (contacto && !EMAIL_RE.test(contacto)) return toast.error('El correo de contacto no es válido');
     const color = (form.color_principal || '').trim();
     if (color && !/^#[0-9a-fA-F]{6}$/.test(color)) return toast.error('El color debe tener el formato #RRGGBB');
     setSaving(true);
     const clean = Object.fromEntries(CAMPOS.map((k) => [k, (form[k] || '').trim() || null])) as Record<keyof Form, string | null>;
-    const { error } = await supabase.from('empresa_config').update({ ...clean, nombre_comercial: nombre, rfc: rfc || null }).eq('id', 1);
+    const { error } = await supabase.from('empresa_config').update({ ...clean, nombre_comercial: nombre, rfc: rfc || null, giro, giro_otro: giroOtro || null }).eq('id', 1);
     setSaving(false);
     if (error) return toast.error('No se pudo guardar', { description: error.message });
+    if (giro !== (empresa.giro || '')) await ajustarReconocimientos(giro);
     toast.success('Ficha de la empresa guardada');
     await invalidate();
   };
@@ -108,11 +129,24 @@ export default function EmpresaSettings() {
           <div className="grid gap-4 sm:grid-cols-2">
             <div><Label htmlFor="emp-nombre">Nombre comercial *</Label><Input id="emp-nombre" className="admin-field rounded-lg" value={form.nombre_comercial || ''} onChange={set('nombre_comercial')} placeholder="Como te conocen tus empleados" /></div>
             <div><Label htmlFor="emp-razon">Razón social</Label><Input id="emp-razon" className="admin-field rounded-lg" value={form.razon_social || ''} onChange={set('razon_social')} placeholder="Empresa S.A. de C.V." /></div>
+            <div>
+              <Label htmlFor="emp-giro">Giro *</Label>
+              <Select value={form.giro || ''} onValueChange={(v) => setForm((f) => ({ ...f, giro: v }))}>
+                <SelectTrigger id="emp-giro" className="admin-field rounded-lg"><SelectValue placeholder="¿A qué se dedica la empresa?" /></SelectTrigger>
+                <SelectContent className="rounded-xl shadow-elev-lg">{GIROS.map((g) => <SelectItem key={g.clave} value={g.clave}>{g.nombre}</SelectItem>)}</SelectContent>
+              </Select>
+              <p className="mt-1 text-xs text-muted-foreground">Adapta los nombres y ejemplos de la app a tu negocio.</p>
+            </div>
+            {form.giro === GIRO_OTRO
+              ? <div><Label htmlFor="emp-giro-otro">¿Cuál es el giro? *</Label><Input id="emp-giro-otro" className="admin-field rounded-lg" value={form.giro_otro || ''} onChange={set('giro_otro')} maxLength={60} placeholder="Ej. Vivero, mueblería, gimnasio" /></div>
+              : <div className="hidden sm:block" />}
             <div><Label htmlFor="emp-rfc">RFC</Label><Input id="emp-rfc" className="admin-field rounded-lg uppercase" value={form.rfc || ''} onChange={set('rfc')} maxLength={13} placeholder="XAXX010101000" /></div>
             <div><Label htmlFor="emp-ciudad">Ciudad</Label><Input id="emp-ciudad" className="admin-field rounded-lg" value={form.ciudad || ''} onChange={set('ciudad')} placeholder="Para «Ciudad, a fecha» en documentos" /></div>
           </div>
           <div><Label htmlFor="emp-domicilio">Domicilio</Label><Textarea id="emp-domicilio" className="admin-field rounded-lg" rows={2} value={form.domicilio || ''} onChange={set('domicilio')} /></div>
           <div className="grid gap-4 sm:grid-cols-2">
+            <div><Label htmlFor="emp-telefono">Teléfono</Label><Input id="emp-telefono" type="tel" className="admin-field rounded-lg" value={form.telefono || ''} onChange={set('telefono')} maxLength={30} placeholder="33 1234 5678" /></div>
+            <div><Label htmlFor="emp-contacto">Correo de contacto</Label><Input id="emp-contacto" type="email" className="admin-field rounded-lg" value={form.correo_contacto || ''} onChange={set('correo_contacto')} placeholder="contacto@tuempresa.com" /></div>
             <div><Label htmlFor="emp-web">Sitio web</Label><Input id="emp-web" className="admin-field rounded-lg" value={form.sitio_web || ''} onChange={set('sitio_web')} placeholder="www.tuempresa.com" /></div>
             <div><Label htmlFor="emp-dominio">Dominio de la app</Label><Input id="emp-dominio" className="admin-field rounded-lg" value={form.dominio_app || ''} onChange={set('dominio_app')} placeholder="nomina.tuempresa.com" /><p className="mt-1 text-xs text-muted-foreground">Se usa en los QR y en los enlaces de los correos.</p></div>
             <div><Label htmlFor="emp-rem-nombre">Nombre del remitente de correos</Label><Input id="emp-rem-nombre" className="admin-field rounded-lg" value={form.remitente_nombre || ''} onChange={set('remitente_nombre')} placeholder="Recursos Humanos" /></div>

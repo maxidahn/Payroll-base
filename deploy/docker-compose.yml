@@ -1,0 +1,98 @@
+# Instalación completa en una sola máquina, para probar antes de publicar.
+# Es el mismo conjunto de servicios que tiene cada cliente en Railway (ver deploy/railway/instalacion.json).
+# Aquí los servicios escuchan en 0.0.0.0 porque Docker en una máquina sola no suele tener IPv6.
+#   node deploy/claves.mjs > deploy/.env && docker compose -f deploy/docker-compose.yml up --build
+name: payroll-instalacion
+
+services:
+  db:
+    build: { context: .., dockerfile: deploy/db/Dockerfile }
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+    volumes: [datos:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-h", "localhost"]
+      interval: 5s
+      retries: 20
+
+  auth:
+    build: { context: .., dockerfile: deploy/auth/Dockerfile }
+    depends_on: { db: { condition: service_healthy } }
+    environment:
+      GOTRUE_API_HOST: 0.0.0.0
+      API_EXTERNAL_URL: ${URL_PUBLICA:-http://localhost:8080}/auth/v1
+      GOTRUE_SITE_URL: ${URL_PUBLICA:-http://localhost:8080}
+      GOTRUE_DB_DATABASE_URL: postgres://supabase_auth_admin:${POSTGRES_PASSWORD}@db:5432/postgres
+      GOTRUE_JWT_SECRET: ${JWT_SECRET}
+
+  rest:
+    build: { context: .., dockerfile: deploy/rest/Dockerfile }
+    depends_on: { db: { condition: service_healthy } }
+    environment:
+      PGRST_DB_URI: postgres://authenticator:${POSTGRES_PASSWORD}@db:5432/postgres
+      PGRST_JWT_SECRET: ${JWT_SECRET}
+
+  storage:
+    build: { context: .., dockerfile: deploy/storage/Dockerfile }
+    depends_on: { db: { condition: service_healthy } }
+    environment:
+      SERVER_HOST: 0.0.0.0
+      ANON_KEY: ${ANON_KEY}
+      SERVICE_KEY: ${SERVICE_ROLE_KEY}
+      AUTH_JWT_SECRET: ${JWT_SECRET}
+      DATABASE_URL: postgres://supabase_storage_admin:${POSTGRES_PASSWORD}@db:5432/postgres
+      STORAGE_PUBLIC_URL: ${URL_PUBLICA:-http://localhost:8080}
+    volumes: [archivos:/var/lib/storage]
+
+  realtime:
+    build: { context: .., dockerfile: deploy/realtime/Dockerfile }
+    depends_on: { db: { condition: service_healthy } }
+    environment:
+      DB_HOST: db
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      DB_ENC_KEY: ${REALTIME_DB_ENC_KEY}
+      API_JWT_SECRET: ${JWT_SECRET}
+      METRICS_JWT_SECRET: ${JWT_SECRET}
+      SECRET_KEY_BASE: ${REALTIME_SECRET_KEY_BASE}
+
+  functions:
+    build: { context: .., dockerfile: deploy/functions/Dockerfile }
+    environment:
+      FUNCIONES_IP: 0.0.0.0
+      JWT_SECRET: ${JWT_SECRET}
+      SUPABASE_URL: http://web:8080
+      SUPABASE_ANON_KEY: ${ANON_KEY}
+      SUPABASE_SERVICE_ROLE_KEY: ${SERVICE_ROLE_KEY}
+      APP_URL: ${URL_PUBLICA:-http://localhost:8080}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+
+  migrar:
+    build: { context: .., dockerfile: deploy/web/Dockerfile }
+    depends_on: [db, auth, storage]
+    command: ["migrar"]
+    restart: "no"
+    environment:
+      MIGRACION_DB_URL: postgres://postgres:${POSTGRES_PASSWORD}@db:5432/postgres
+      AUTH_URL: auth:9999
+      STORAGE_URL: storage:5000
+      URL_INTERNA: http://web:8080
+      SERVICE_ROLE_KEY: ${SERVICE_ROLE_KEY}
+
+  web:
+    build: { context: .., dockerfile: deploy/web/Dockerfile }
+    depends_on: { migrar: { condition: service_completed_successfully } }
+    ports: ["${PUERTO:-8080}:8080"]
+    environment:
+      PORT: 8080
+      ANON_KEY: ${ANON_KEY}
+      AUTH_URL: auth:9999
+      REST_URL: rest:3000
+      STORAGE_URL: storage:5000
+      FUNCTIONS_URL: functions:9000
+      REALTIME_URL: realtime:4000
+
+volumes:
+  datos:
+  archivos:

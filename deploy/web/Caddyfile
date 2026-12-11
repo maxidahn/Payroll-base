@@ -1,0 +1,74 @@
+# Puerta única de una instalación: sirve las pantallas y reparte las llamadas a los servicios
+# internos (inicio de sesión, datos, archivos, funciones y avisos en vivo). Solo este servicio
+# tiene dirección pública; los demás se alcanzan por la red privada del proyecto.
+{
+	admin off
+	auto_https off
+	servers {
+		trusted_proxies static private_ranges
+	}
+}
+
+:{$PORT:8080} {
+	encode zstd gzip
+
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+
+	handle /_salud {
+		respond "ok" 200
+	}
+
+	# Clave pública de ESTA instalación para el navegador (no es secreta: solo identifica al visitante anónimo).
+	handle /instalacion.js {
+		header Content-Type "application/javascript; charset=utf-8"
+		header Cache-Control "no-store"
+		respond `window.__INSTALACION__={"clavePublica":"{$ANON_KEY}"};` 200
+	}
+
+	handle_path /auth/v1/* {
+		reverse_proxy {$AUTH_URL}
+	}
+
+	# La raíz de la API describe todas las tablas: no se publica.
+	@raiz_api path /rest/v1 /rest/v1/
+	handle @raiz_api {
+		respond 404
+	}
+	handle_path /rest/v1/* {
+		reverse_proxy {$REST_URL}
+	}
+
+	handle_path /storage/v1/* {
+		reverse_proxy {$STORAGE_URL}
+	}
+
+	handle_path /functions/v1/* {
+		reverse_proxy {$FUNCTIONS_URL} {
+			transport http {
+				response_header_timeout 160s
+			}
+		}
+	}
+
+	handle_path /realtime/v1/* {
+		rewrite * /socket{uri}
+		reverse_proxy {$REALTIME_URL} {
+			# El servicio de avisos identifica la instalación por el primer tramo del nombre.
+			header_up Host realtime-dev.interno
+		}
+	}
+
+	handle {
+		root * /srv
+		@versionados path /assets/*
+		header @versionados Cache-Control "public, max-age=31536000, immutable"
+		@entrada path / /index.html
+		header @entrada Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server
+	}
+}

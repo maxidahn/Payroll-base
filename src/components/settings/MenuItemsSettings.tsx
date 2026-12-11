@@ -1,3 +1,4 @@
+import { useGiro } from '@/lib/empresa';
 import { useCachedRead, settingsKey } from '@/hooks/useCachedRead';
 import { useQueryClient } from '@tanstack/react-query';
 import { SortHeader, toggleSort, compareValues, type SortState } from '@/components/admin/QuickSheet';
@@ -31,6 +32,7 @@ interface MenuItem {
 type BulkMode = 'set' | 'increase_pct' | 'decrease_pct' | 'increase_amt' | 'decrease_amt' | 'round';
 
 const MenuItemsSettings = () => {
+  const giro = useGiro();
   const confirm = useConfirm();
   const [items, setItems] = useState<MenuItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -167,16 +169,14 @@ const MenuItemsSettings = () => {
           i.precio,
           i.activo ? 'true' : 'false',
         ].join(','))
-      : [
-          'Café del Día 12oz,Cafetería,Clásicos,42,true',
-          'Croissant Simple,Pan Artesanal & Dulces,Croissants & Hojaldres,30,true',
-        ];
+      : giro.ejemplosCatalogo.map(([nombre, categoria, subcategoria, precio]) =>
+          [csvEscape(nombre), csvEscape(categoria), csvEscape(subcategoria), precio, 'true'].join(','));
     const csv = '\uFEFF' + [header, ...rows].join('\n');
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `catalogo-menu-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `${giro.catalogo.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')}-precios-${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -304,8 +304,8 @@ const MenuItemsSettings = () => {
       <CardHeader>
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <div>
-            <CardTitle>Catálogo de menú</CardTitle>
-            <CardDescription>Productos que aparecen al crear cotizaciones. Doble click en el precio para editarlo.</CardDescription>
+            <CardTitle>{giro.catalogo} y precios</CardTitle>
+            <CardDescription>{giro.articulo}s que aparecen al crear cotizaciones. Doble click en el precio para editarlo.</CardDescription>
           </div>
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" onClick={downloadTemplate} className="gap-2 admin-touch">

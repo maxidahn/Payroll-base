@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState, useCallback, useMemo, ReactNode } from 'react';
 import { User, Session } from '@supabase/supabase-js';
-import { supabase } from '@/integrations/supabase/client';
+import { supabase, SUPABASE_URL } from '@/integrations/supabase/client';
 import { useNavigate } from 'react-router-dom';
 import { brokeredPreviewStorage } from '@/integrations/supabase/previewAuthStorage';
 import { finishSignOut } from '@/lib/signOut';
@@ -155,7 +155,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       () => supabase.auth.signOut(),
       async () => {
         const storage = brokeredPreviewStorage();
-        const projectRef = new URL(import.meta.env.VITE_SUPABASE_URL).hostname.split('.')[0];
+        const projectRef = new URL(SUPABASE_URL).hostname.split('.')[0];
         const key = `sb-${projectRef}-auth-token`;
         await Promise.all([key, `${key}-code-verifier`, `${key}-user`].map(async (item) => {
           try { await storage?.removeItem(item); } catch { /* Continue to clear UI state. */ }

@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { giroDe } from '@/lib/giro';
 
 /** Ficha «Empresa» de esta instalación. Todos los lugares de marca leen de aquí. */
 export interface Empresa {
@@ -9,6 +10,12 @@ export interface Empresa {
   rfc: string | null;
   domicilio: string | null;
   ciudad: string | null;
+  telefono: string | null;
+  correo_contacto: string | null;
+  /** Clave del giro (src/lib/giro.ts); null mientras no se elige. */
+  giro: string | null;
+  /** Nombre del giro cuando se eligió «otro». */
+  giro_otro: string | null;
   logo_claro_path: string | null;
   logo_oscuro_path: string | null;
   color_principal: string | null;
@@ -25,7 +32,7 @@ export const EMPRESA_QUERY_KEY = ['empresa'] as const;
 export const NOMBRE_GENERICO = 'Nómina';
 
 const VACIA: Empresa = {
-  nombre_comercial: '', razon_social: null, rfc: null, domicilio: null, ciudad: null, logo_claro_path: null, logo_oscuro_path: null,
+  nombre_comercial: '', razon_social: null, rfc: null, domicilio: null, ciudad: null, telefono: null, correo_contacto: null, giro: null, giro_otro: null, logo_claro_path: null, logo_oscuro_path: null,
   color_principal: null, sitio_web: null, remitente_nombre: null, remitente_email: null, dominio_app: null, primeros_pasos_completos: false,
 };
 
@@ -117,6 +124,11 @@ export function useEmpresa() {
     refetch: query.refetch,
   };
 }
+
+/** Vocabulario del giro de la empresa, para componentes. */
+export const useGiro = () => giroDe(useEmpresa().empresa);
+/** Lo mismo para generadores de PDF y correos que no son componentes. */
+export const giroActual = () => giroDe(cache);
 
 export function useInvalidateEmpresa() {
   const qc = useQueryClient();

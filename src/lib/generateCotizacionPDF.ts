@@ -1,6 +1,6 @@
 import type jsPDF from 'jspdf';
 import { formatMXN } from './cotizacionUtils';
-import { logoClaroUrl, nombreEmpresa } from '@/lib/empresa';
+import { giroActual, logoClaroUrl, nombreEmpresa } from '@/lib/empresa';
 import { cotizacionSellos, cotizacionTitulo, formatHora12, isPedidoPorEncargo, type EstadoCotizacion } from './cotizacionEvento';
 
 export interface CotizacionPDFData {
@@ -106,7 +106,8 @@ export const generateCotizacionPDF = async (data: CotizacionPDFData): Promise<Bl
   doc.setTextColor(30);
   doc.setFontSize(14);
   doc.setFont('helvetica', 'bold');
-  const titulo = cotizacionTitulo(data.tipo_evento, data.num_pax);
+  const giro = giroActual();
+  const titulo = cotizacionTitulo(data.tipo_evento, data.num_pax, giro.cotizacion.conPersonas);
   doc.text(titulo, margin, 38);
 
   // Datos contacto
@@ -122,7 +123,7 @@ export const generateCotizacionPDF = async (data: CotizacionPDFData): Promise<Bl
     doc.text(`Contacto: ${data.cliente.contacto_nombre}`, margin, y); y += 5;
     doc.text(`Email: ${data.cliente.contacto_email}`, margin, y); y += 5;
   }
-  if (data.fecha_evento) { doc.text(`${pedidoEncargo ? 'Fecha del pedido' : 'Fecha del evento'}: ${formatFecha(data.fecha_evento)}`, margin, y); y += 5; }
+  if (data.fecha_evento) { doc.text(`${pedidoEncargo ? 'Fecha del pedido' : giro.cotizacion.etiquetaFecha}: ${formatFecha(data.fecha_evento)}`, margin, y); y += 5; }
   if (data.hora_evento) { doc.text(`Hora: ${formatHora12(data.hora_evento)}`, margin, y); y += 5; }
   doc.text(`Sucursal: ${data.sucursal}`, margin, y); y += 7;
 
@@ -150,7 +151,7 @@ export const generateCotizacionPDF = async (data: CotizacionPDFData): Promise<Bl
   const off = multiDay ? 1 : 0;
   autoTable(doc, {
     startY: y,
-    head: [multiDay ? ['Día', 'Alimento', 'Cantidad', 'Precio unit.', 'Subtotal'] : ['Alimento', 'Cantidad', 'Precio unit.', 'Subtotal']],
+    head: [multiDay ? ['Día', giro.articulo, 'Cantidad', 'Precio unit.', 'Subtotal'] : [giro.articulo, 'Cantidad', 'Precio unit.', 'Subtotal']],
     body,
     theme: 'grid',
     headStyles: { fillColor: [71, 85, 105], textColor: 255, fontStyle: 'bold', fontSize: 9 },

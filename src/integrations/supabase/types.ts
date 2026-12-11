@@ -18,8 +18,11 @@ export type Database = {
         Row: {
           ciudad: string | null
           color_principal: string | null
+          correo_contacto: string | null
           domicilio: string | null
           dominio_app: string | null
+          giro: string | null
+          giro_otro: string | null
           id: number
           logo_claro_path: string | null
           logo_oscuro_path: string | null
@@ -30,6 +33,7 @@ export type Database = {
           remitente_nombre: string | null
           rfc: string | null
           sitio_web: string | null
+          telefono: string | null
           updated_at: string
           updated_by: string | null
         }
@@ -37,8 +41,11 @@ export type Database = {
         Insert: {
           ciudad?: string | null
           color_principal?: string | null
+          correo_contacto?: string | null
           domicilio?: string | null
           dominio_app?: string | null
+          giro?: string | null
+          giro_otro?: string | null
           id?: number
           logo_claro_path?: string | null
           logo_oscuro_path?: string | null
@@ -49,14 +56,18 @@ export type Database = {
           remitente_nombre?: string | null
           rfc?: string | null
           sitio_web?: string | null
+          telefono?: string | null
           updated_at?: string
           updated_by?: string | null
         }
         Update: {
           ciudad?: string | null
           color_principal?: string | null
+          correo_contacto?: string | null
           domicilio?: string | null
           dominio_app?: string | null
+          giro?: string | null
+          giro_otro?: string | null
           id?: number
           logo_claro_path?: string | null
           logo_oscuro_path?: string | null
@@ -67,6 +78,7 @@ export type Database = {
           remitente_nombre?: string | null
           rfc?: string | null
           sitio_web?: string | null
+          telefono?: string | null
           updated_at?: string
           updated_by?: string | null
         }

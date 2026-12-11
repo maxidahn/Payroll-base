@@ -30,7 +30,7 @@ export default function PrimerosPasos() {
   if (!visible) return null;
 
   const pasos = [
-    { hecho: !!empresa.nombre_comercial.trim(), titulo: 'Completa la ficha de la empresa', texto: 'Nombre, RFC, logos y remitente de correos.', to: '/settings?seccion=ficha', accion: 'Abrir ficha', icon: Landmark },
+    { hecho: !!empresa.nombre_comercial.trim(), titulo: 'Completa la ficha de la empresa', texto: 'Nombre, giro, RFC, logos y remitente de correos.', to: '/settings?seccion=ficha', accion: 'Abrir ficha', icon: Landmark },
     { hecho: (data?.sucursales ?? 0) > 0, titulo: 'Da de alta tus sucursales', texto: 'Cada sucursal con su dirección y ubicación para la asistencia.', to: '/settings?seccion=empresa', accion: 'Agregar sucursal', icon: MapPin },
     { hecho: (data?.empleados ?? 0) > 0, titulo: 'Registra tu primer empleado', texto: 'Con su sueldo, horario y datos de pago.', to: '/employees/new', accion: 'Nuevo empleado', icon: UserPlus },
   ];

@@ -3,9 +3,13 @@
 -- durante el alta de cada instalación (ver docs/ALTA.md):
 --   select vault.create_secret('https://<proyecto>.supabase.co', 'app_project_url');
 --   select vault.create_secret('<service_role_key>', 'app_cron_key');
-CREATE EXTENSION IF NOT EXISTS pg_cron;
-CREATE EXTENSION IF NOT EXISTS pg_net;
-CREATE EXTENSION IF NOT EXISTS supabase_vault;
+-- Solo se crean si faltan: repetir CREATE EXTENSION sobre una ya instalada vuelve a correr
+-- los ajustes de permisos de la plataforma y falla.
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'pg_cron') THEN CREATE EXTENSION pg_cron; END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'pg_net') THEN CREATE EXTENSION pg_net; END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'supabase_vault') THEN CREATE EXTENSION supabase_vault; END IF;
+END $$;
 
 CREATE SCHEMA IF NOT EXISTS privado;
 REVOKE ALL ON SCHEMA privado FROM PUBLIC, anon, authenticated;
