@@ -12,17 +12,23 @@ export interface CotizacionItemCalc {
   cantidad: number;
 }
 
+export type TipoDescuentoCotizacion = 'porcentaje' | 'fijo';
+
 export const calcularTotales = (
   items: CotizacionItemCalc[],
-  descuentoPct: number,
+  descuento: number,
   ivaPct: number,
-  cargoServicio: number
+  cargoServicio: number,
+  tipoDescuento: TipoDescuentoCotizacion = 'porcentaje'
 ) => {
   const subtotal = items.reduce(
     (acc, it) => acc + (Number(it.precio_unitario) || 0) * (Number(it.cantidad) || 0),
     0
   );
-  const monto_descuento = subtotal * ((Number(descuentoPct) || 0) / 100);
+  const descuentoIngresado = Math.max(0, Number(descuento) || 0);
+  const monto_descuento = tipoDescuento === 'fijo'
+    ? Math.min(subtotal, descuentoIngresado)
+    : subtotal * (Math.min(100, descuentoIngresado) / 100);
   const base_gravable = subtotal - monto_descuento;
   const monto_iva = base_gravable * ((Number(ivaPct) || 0) / 100);
   const total = base_gravable + monto_iva + (Number(cargoServicio) || 0);

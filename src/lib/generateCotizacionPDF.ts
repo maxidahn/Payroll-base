@@ -171,8 +171,8 @@ export const generateCotizacionPDF = async (data: CotizacionPDFData): Promise<Bl
   const valuesX = pageW - margin;
   const linePairs: Array<[string, string, boolean?]> = [
     ['Subtotal:', formatMXN(data.subtotal), true],
-    ...((data.descuento_porcentaje > 0 && data.monto_descuento > 0)
-      ? [[`Descuento ${data.descuento_porcentaje || 0}%:`, `-${formatMXN(data.monto_descuento)}`] as [string, string]]
+    ...(data.monto_descuento > 0
+      ? [[data.descuento_porcentaje > 0 ? `Descuento ${data.descuento_porcentaje}%:` : 'Descuento fijo:', `-${formatMXN(data.monto_descuento)}`] as [string, string]]
       : []),
     ...((data.iva_porcentaje > 0 && data.monto_iva > 0)
       ? [[`IVA ${data.iva_porcentaje}%:`, formatMXN(data.monto_iva)] as [string, string]]

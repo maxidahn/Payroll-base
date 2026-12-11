@@ -8,13 +8,14 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Plus, Trash2, ArrowLeft, Save, Eye, Send, Search, GripVertical, Copy, Lock, Download } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import { formatMXN, calcularTotales } from '@/lib/cotizacionUtils';
+import { formatMXN, calcularTotales, type TipoDescuentoCotizacion } from '@/lib/cotizacionUtils';
 import type { CotizacionPDFData } from '@/lib/generateCotizacionPDF';
 // generateCotizacionPDF se importa dinámicamente al exportar (jspdf es pesado)
 import ClienteDialog from '@/components/cotizaciones/ClienteDialog';
@@ -105,7 +106,9 @@ const CotizacionForm = () => {
   const [numDays, setNumDays] = useState(1);
   const [activeDay, setActiveDay] = useState(1);
   const sortedItems = useMemo(() => multiDay ? [...items].sort((a, b) => (a.dia ?? 1) - (b.dia ?? 1)) : items, [items, multiDay]);
+  const [descuentoTipo, setDescuentoTipo] = useState<TipoDescuentoCotizacion>('porcentaje');
   const [descPct, setDescPct] = useState(0);
+  const [descFijo, setDescFijo] = useState(0);
   const [ivaPct, setIvaPct] = useState(16);
   const [cargoServ, setCargoServ] = useState(0);
   const [notasCliente, setNotasCliente] = useState('');
@@ -160,7 +163,11 @@ const CotizacionForm = () => {
           setSucursal(c.sucursal); setTipoEvento(c.tipo_evento || ''); setFechaEvento(c.fecha_evento || '');
           setHoraEvento(c.hora_evento || ''); setClienteNombre(c.cliente_nombre || ''); setClienteTelefono(c.cliente_telefono || '');
           setFechaEmision(c.fecha_emision); setNumPax(c.num_pax);
-          setDescPct(Number(c.descuento_porcentaje)); setIvaPct(Number(c.iva_porcentaje));
+          const esDescuentoFijo = Number(c.monto_descuento) > 0 && Number(c.descuento_porcentaje) === 0;
+          setDescuentoTipo(esDescuentoFijo ? 'fijo' : 'porcentaje');
+          setDescPct(esDescuentoFijo ? 0 : Number(c.descuento_porcentaje));
+          setDescFijo(esDescuentoFijo ? Number(c.monto_descuento) : 0);
+          setIvaPct(Number(c.iva_porcentaje));
           setCargoServ(Number(c.cargo_servicio));
           setNotasCliente(c.notas_cliente || ''); setNotasInternas(c.notas_internas || '');
         }
@@ -174,7 +181,11 @@ const CotizacionForm = () => {
     })();
   }, [id, isEdit]);
 
-  const totales = useMemo(() => calcularTotales(items, descPct, ivaPct, cargoServ), [items, descPct, ivaPct, cargoServ]);
+  const descuentoValor = descuentoTipo === 'porcentaje' ? descPct : descFijo;
+  const totales = useMemo(
+    () => calcularTotales(items, descuentoValor, ivaPct, cargoServ, descuentoTipo),
+    [items, descuentoValor, ivaPct, cargoServ, descuentoTipo],
+  );
   const cliente = clientes.find((c) => c.id === clienteId);
 
   const filteredMenu = (() => {
@@ -227,7 +238,7 @@ const CotizacionForm = () => {
       cliente_nombre: pedidoEncargo ? clienteNombre.trim() : null,
       cliente_telefono: pedidoEncargo ? clienteTelefono.trim() : null,
       fecha_emision: fechaEmision, num_pax: pedidoEncargo ? 1 : numPax,
-      descuento_porcentaje: descPct, iva_porcentaje: ivaPct, cargo_servicio: cargoServ,
+      descuento_porcentaje: descuentoTipo === 'porcentaje' ? descPct : 0, iva_porcentaje: ivaPct, cargo_servicio: cargoServ,
       subtotal: totales.subtotal, monto_descuento: totales.monto_descuento,
       monto_iva: totales.monto_iva, total: totales.total,
       notas_cliente: notasCliente || null, notas_internas: notasInternas || null,
@@ -265,7 +276,7 @@ const CotizacionForm = () => {
         ? { empresa: clienteNombre.trim() || '—', contacto_nombre: clienteNombre.trim(), contacto_email: '', contacto_telefono: clienteTelefono.trim() }
         : { empresa: cliente!.empresa, contacto_nombre: cliente!.contacto_nombre, contacto_email: cliente!.contacto_email, contacto_telefono: cliente!.contacto_telefono },
       items: sortedItems.map((it) => ({ nombre_producto: it.nombre_producto || 'Sin nombre', precio_unitario: it.precio_unitario, cantidad: it.cantidad, dia: multiDay ? it.dia ?? 1 : null })),
-      subtotal: totales.subtotal, descuento_porcentaje: descPct, monto_descuento: totales.monto_descuento,
+      subtotal: totales.subtotal, descuento_porcentaje: descuentoTipo === 'porcentaje' ? descPct : 0, monto_descuento: totales.monto_descuento,
       iva_porcentaje: ivaPct, monto_iva: totales.monto_iva, cargo_servicio: cargoServ, total: totales.total,
       notas_cliente: notasCliente,
     };
@@ -338,7 +349,7 @@ const CotizacionForm = () => {
       cliente_nombre: pedidoEncargo ? clienteNombre.trim() : null,
       cliente_telefono: pedidoEncargo ? clienteTelefono.trim() : null,
       fecha_emision: new Date().toISOString().slice(0, 10), num_pax: pedidoEncargo ? 1 : numPax,
-      descuento_porcentaje: descPct, iva_porcentaje: ivaPct, cargo_servicio: cargoServ,
+      descuento_porcentaje: descuentoTipo === 'porcentaje' ? descPct : 0, iva_porcentaje: ivaPct, cargo_servicio: cargoServ,
       subtotal: totales.subtotal, monto_descuento: totales.monto_descuento,
       monto_iva: totales.monto_iva, total: totales.total,
       notas_cliente: notasCliente || null, notas_internas: notasInternas || null,
@@ -540,10 +551,42 @@ const CotizacionForm = () => {
         <CardHeader><CardTitle className="text-base">Totales</CardTitle></CardHeader>
         <CardContent className="space-y-2 max-w-md ml-auto">
           <div className="flex justify-between"><span>Subtotal:</span><span className="font-mono">{formatMXN(totales.subtotal)}</span></div>
-          <div className="flex justify-between items-center gap-2">
-            <Label className="m-0">Descuento (%):</Label>
-            <Input type="number" min={0} max={100} step="0.01" className="w-24 h-8 text-right" value={descPct === 0 ? '' : descPct} onChange={(e) => { const v = e.target.value; setDescPct(v === '' ? 0 : Number(v) || 0); }} onBlur={() => { if (!descPct || descPct < 0) setDescPct(0); }} />
-            {totales.monto_descuento > 0 && <span className="font-mono w-24 text-right text-destructive">-{formatMXN(totales.monto_descuento)}</span>}
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <Label htmlFor="descuento-valor" className="m-0">Descuento:</Label>
+              <div className="flex items-center gap-2 text-xs font-medium">
+                <span className={descuentoTipo === 'porcentaje' ? 'text-foreground' : 'text-muted-foreground'}>%</span>
+                <Switch
+                  checked={descuentoTipo === 'fijo'}
+                  onCheckedChange={(fijo) => setDescuentoTipo(fijo ? 'fijo' : 'porcentaje')}
+                  aria-label="Cambiar entre descuento por porcentaje y monto fijo"
+                />
+                <span className={descuentoTipo === 'fijo' ? 'text-foreground' : 'text-muted-foreground'}>$ fijo</span>
+              </div>
+            </div>
+            <div className="flex items-center justify-end gap-2">
+              <Input
+                id="descuento-valor"
+                type="number"
+                min={0}
+                max={descuentoTipo === 'porcentaje' ? 100 : totales.subtotal}
+                step="0.01"
+                placeholder="0"
+                className="h-9 w-28 text-right"
+                value={descuentoValor === 0 ? '' : descuentoValor}
+                onChange={(e) => {
+                  const valor = e.target.value === '' ? 0 : Number(e.target.value) || 0;
+                  if (descuentoTipo === 'porcentaje') setDescPct(valor); else setDescFijo(valor);
+                }}
+                onBlur={() => {
+                  const maximo = descuentoTipo === 'porcentaje' ? 100 : totales.subtotal;
+                  const valor = Math.min(maximo, Math.max(0, descuentoValor));
+                  if (descuentoTipo === 'porcentaje') setDescPct(valor); else setDescFijo(valor);
+                }}
+              />
+              <span className="w-10 text-xs text-muted-foreground">{descuentoTipo === 'porcentaje' ? '%' : 'MXN'}</span>
+              {totales.monto_descuento > 0 && <span className="w-24 text-right font-mono text-destructive">-{formatMXN(totales.monto_descuento)}</span>}
+            </div>
           </div>
           <div className="border-t pt-2 flex justify-between"><span>Base gravable:</span><span className="font-mono">{formatMXN(totales.base_gravable)}</span></div>
           <div className="flex justify-between items-center gap-2">
@@ -679,7 +722,7 @@ const CotizacionForm = () => {
                     </div>
                     <div className="ml-auto max-w-xs space-y-2 text-sm">
                       <div className="flex justify-between"><span>Subtotal:</span><span className="font-mono">{formatMXN(pdfData.subtotal)}</span></div>
-                      {pdfData.descuento_porcentaje > 0 && pdfData.monto_descuento > 0 && <div className="flex justify-between"><span>Descuento {pdfData.descuento_porcentaje || 0}%:</span><span className="font-mono text-destructive">-{formatMXN(pdfData.monto_descuento)}</span></div>}
+                      {pdfData.monto_descuento > 0 && <div className="flex justify-between"><span>{pdfData.descuento_porcentaje > 0 ? `Descuento ${pdfData.descuento_porcentaje}%:` : 'Descuento fijo:'}</span><span className="font-mono text-destructive">-{formatMXN(pdfData.monto_descuento)}</span></div>}
                       {pdfData.iva_porcentaje > 0 && pdfData.monto_iva > 0 && <div className="flex justify-between"><span>IVA {pdfData.iva_porcentaje}%:</span><span className="font-mono">{formatMXN(pdfData.monto_iva)}</span></div>}
                       <div className="flex justify-between"><span>Servicio y Presentación:</span><span className="font-mono">{formatMXN(pdfData.cargo_servicio)}</span></div>
                       <div className="border-t pt-2 flex justify-between text-base font-bold"><span>TOTAL:</span><span className="font-mono">{formatMXN(pdfData.total)}</span></div>
